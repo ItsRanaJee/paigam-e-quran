@@ -63,7 +63,7 @@ const EN = {
   '✓ منظور ہو گیا۔ «انٹرنیٹ پر شائع کریں» دبانے پر آن لائن کتاب میں آ جائے گا۔': '✓ Approved. It goes into the online book when you press “Publish online”.',
   'یہ مضمون ہمیشہ کے لیے حذف کر دیں؟': 'Delete this article for good?', 'ابھی کوئی موضوع نہیں': 'No topics yet',
   'انگریزی ترجمہ': 'English translation',
-  'منظور کرنے پر Claude خودبخود انگریزی ترجمہ تیار کرے گا۔ وہ آپ کے دیکھ کر منظور کرنے کے بعد ہی انگریزی کتاب میں آئے گا۔': 'When you approve an article, Claude prepares the English translation automatically. It appears in the English book only after you check and approve it.',
+  'منظور کرنے پر Claude خودبخود انگریزی ترجمہ تیار کر کے انگریزی کتاب میں لگا دے گا۔ آپ یہاں کسی بھی وقت اسے درست کر سکتے ہیں۔': 'When you approve an article, Claude translates it and puts it in the English book automatically. You can correct the English here at any time.',
   '✨ Claude سے ترجمہ کروائیں': '✨ Translate with Claude', '✨ دوبارہ ترجمہ کروائیں': '✨ Translate again',
   'ترجمہ ہو رہا ہے، ایک دو منٹ لگ سکتے ہیں…': 'Translating; this can take a minute or two…',
   '💾 انگریزی محفوظ کریں': '💾 Save English', '👁️ انگریزی کتاب میں دیکھیں': '👁️ See it in the English book', '✓ انگریزی منظور کریں': '✓ Approve English',
