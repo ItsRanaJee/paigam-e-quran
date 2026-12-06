@@ -119,11 +119,11 @@ HEAD = '''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preload" href="{r}fonts/jameel-noori-nastaleeq.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}book.css">
-<script>try{{var t=localStorage.getItem('pq-theme');if(t)document.documentElement.dataset.theme=t;var f=localStorage.getItem('pq-fs');if(f)document.documentElement.style.setProperty('--fs',f+'px')}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('pq-theme');if(t)document.documentElement.dataset.theme=t;var p=localStorage.getItem('pq-paper');if(p)document.documentElement.dataset.paper=p;var f=localStorage.getItem('pq-fs');if(f)document.documentElement.style.setProperty('--fs',f+'px')}}catch(e){{}}</script>
 </head>
 <body>
 <header class="bar"><a class="bt" href="{r}index.html">{book} <b>·</b> {author}</a>
-<button id="theme" aria-label="روشنی / اندھیرا">◐</button><button id="dn" aria-label="حروف چھوٹے کریں">A−</button><button id="up" aria-label="حروف بڑے کریں">A+</button>{tocbtn}
+<button id="paper" aria-label="صفحے کا پس منظر: سادہ" title="صفحے کا پس منظر">▢</button><button id="theme" aria-label="روشنی / اندھیرا">◐</button><button id="dn" aria-label="حروف چھوٹے کریں">A−</button><button id="up" aria-label="حروف بڑے کریں">A+</button>{tocbtn}
 <span class="prog" id="prog"></span></header>
 '''
 
@@ -135,6 +135,10 @@ const setFs=v=>{fs=Math.max(16,Math.min(34,v));R.style.setProperty('--fs',fs+'px
 document.getElementById('up').onclick=()=>setFs(fs+2);
 document.getElementById('dn').onclick=()=>setFs(fs-2);
 document.getElementById('theme').onclick=()=>{const dark=R.dataset.theme?R.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;R.dataset.theme=dark?'light':'dark';try{localStorage.setItem('pq-theme',R.dataset.theme)}catch(e){}};
+const PAPERS=[['plain','▢','سادہ'],['lines','☰','لکیریں'],['grid','▦','خانے']],pb=document.getElementById('paper');
+const setPaper=k=>{const p=PAPERS.find(x=>x[0]===k)||PAPERS[0];if(p[0]==='plain')delete R.dataset.paper;else R.dataset.paper=p[0];pb.textContent=p[1];pb.setAttribute('aria-label','صفحے کا پس منظر: '+p[2]);pb.title='صفحے کا پس منظر: '+p[2];try{localStorage.setItem('pq-paper',p[0])}catch(e){}};
+setPaper(R.dataset.paper||'plain');
+pb.onclick=()=>{const i=PAPERS.findIndex(x=>x[0]===(R.dataset.paper||'plain'));setPaper(PAPERS[(i+1)%3][0])};
 const tb=document.getElementById('tocbtn');
 if(tb){const setOpen=o=>{B.classList.toggle('open',o);tb.setAttribute('aria-expanded',o)};
 tb.onclick=()=>setOpen(!B.classList.contains('open'));

@@ -31,3 +31,16 @@
 .ftr a{color:var(--mute)}
 .chips .chip{cursor:pointer}
 [hidden]{display:none!important}
+
+/* ---- page background: plain | lines (ruled notebook) | grid (squared notebook) ---- */
+:root{--rule:light-dark(#c7d5ec,#2c4048);--margin:light-dark(#e7a3b4,#7a3a4c);--lh:calc(var(--fs) * 2.15)}
+#paper{font-size:18px}
+:root[data-paper=lines] .txt,:root[data-paper=lines] .qh p{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),var(--rule) calc(100% - 1px));background-size:100% var(--lh);background-attachment:local}
+:root[data-paper=lines] .txt{background-origin:content-box}
+:root[data-paper=lines] .txt p{margin:0 0 var(--lh);line-height:var(--lh)}
+:root[data-paper=lines] .txt p *{line-height:0}
+:root[data-paper=lines] .txt{border-inline-start:2px solid var(--margin);margin-inline-start:clamp(10px,2vw,24px)}
+:root[data-paper=lines] .qh p{line-height:var(--lh)}
+:root[data-paper=grid] .ch,:root[data-paper=grid] .card,:root[data-paper=grid] .cover{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:calc(var(--fs) * 1.075) calc(var(--fs) * 1.075);background-position:-1px -1px}
+:root[data-paper=grid] .chh{background-color:var(--c)}
+:root[data-paper=grid] .ayah{background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(to left,var(--em),var(--la),var(--ro),var(--sa)) border-box}
