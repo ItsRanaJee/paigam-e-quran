@@ -87,7 +87,8 @@ def job_topics(job, only_new):
         new, asg = ai.suggest_topics(arts[i:i + 80], topics or None)
         for t in new:
             if t['id'] not in {x['id'] for x in topics}:
-                topics.append({'id': t['id'], 'name': t['name'], 'about': t.get('about', '')})
+                topics.append({'id': t['id'], 'name': t['name'], 'about': t.get('about', ''),
+                               'name_en': t.get('name_en', ''), 'about_en': t.get('about_en', '')})
         assign.update(asg)
         job['done'] += 1
         job['log'].append(f'✓ {min(i + 80, len(arts))} / {len(arts)} مضامین')
@@ -130,8 +131,52 @@ def job_publish(job, message):
 
 
 # --- HTTP --------------------------------------------------------------------------------------------
+def en_state(a, e=None):
+    e = e if e is not None else store.get_en(a['id'])
+    if not e or not e.get('paragraphs'):
+        return 'none'
+    if e.get('urdu_hash') and e['urdu_hash'] != store.urdu_hash(a):
+        return 'outdated'
+    return e.get('status') or 'review'
+
+
 def summary(a):
-    return {k: a.get(k, '') for k in ('id', 'date', 'title_ur', 'topics', 'status', 'ayah_label', 'ayah_ref', 'source')}
+    d = {k: a.get(k, '') for k in ('id', 'date', 'title_ur', 'topics', 'status', 'ayah_label', 'ayah_ref', 'source')}
+    e = store.get_en(a['id'])
+    d['en'] = en_state(a, e)
+    d['title_en'] = (e or {}).get('title', '')
+    return d
+
+
+def translate_one(aid):
+    a = store.get(aid)
+    if not a:
+        return None
+    e = ai.translate(a)
+    notes = e.pop('_notes', '')
+    if store.book().get('auto_publish_english') and not notes:
+        e['status'] = 'published'
+    with LOCK:
+        store.save_en(aid, e)
+    return notes
+
+
+def job_translate(job, ids):
+    job['total'] = len(ids)
+    failed = 0
+    for aid in ids:
+        a = store.get(aid)
+        try:
+            notes = translate_one(aid)
+            job['log'].append(f'✓ {a.get("date", "")} {(a.get("title_ur") or "")[:60]}' + (f'  ⚠ {notes}' if notes else ''))
+        except claude.ClaudeError as ex:
+            failed += 1
+            job['log'].append(f'✗ {a.get("date", "")} {(a.get("title_ur") or "")[:60]}: {ex}')
+            if failed >= 3 and failed == job['done'] + 1:
+                raise
+        job['done'] += 1
+    refresh_preview()
+    return {'translated': job['done'] - failed, 'failed': failed}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -195,6 +240,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({'claude': claude.status(), 'git_remote': remote, 'book': store.book(),
                                        'counts': {s: sum(1 for a in arts if a.get('status') == s)
                                                   for s in ('published', 'review', 'draft')},
+                                       'en_counts': {s: sum(1 for a in arts if en_state(a) == s)
+                                                     for s in ('none', 'review', 'outdated', 'published')},
                                        'site_url': site_url(remote)})
             if u.path == '/api/articles':
                 return self.send_json([summary(a) for a in reversed(store.all_articles())])
@@ -202,7 +249,8 @@ class Handler(SimpleHTTPRequestHandler):
                 a = store.get(q.get('id', ''))
                 if not a:
                     return self.send_json({'error': 'نہیں ملا'}, 404)
-                return self.send_json({'article': a, 'verses': ai.verse_report(a)})
+                e = store.get_en(a['id'])
+                return self.send_json({'article': a, 'verses': ai.verse_report(a), 'en': e, 'en_state': en_state(a, e)})
             if u.path == '/api/topics':
                 return self.send_json(store.topics())
             if u.path == '/api/job':
@@ -238,15 +286,56 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == '/api/save':
                 a = b.get('article') or {}
                 old = a.get('id')
+                carry = None
                 if old and store.get(old) and old[:10] != a.get('date', old[:10]):
+                    carry = store.get_en(old)
                     with LOCK:
                         store.delete(old)
                     a['id'] = ''
                 a['paragraphs'] = [p.strip() for p in a.get('paragraphs', []) if p and p.strip()]
                 with LOCK:
                     aid = store.save(a)
+                    if carry:
+                        store.save_en(aid, carry)
+                job = None
+                if a.get('status') == 'published' and en_state(a) in ('none', 'outdated') and claude.find_cli():
+                    job = start_job('translate', job_translate, [aid])['id']  # English waits for review
                 refresh_preview()
-                return self.send_json({'id': aid})
+                return self.send_json({'id': aid, 'translate_job': job})
+            if u.path == '/api/translate':
+                ids = b.get('ids')
+                if ids is None:  # every published article without a current English version
+                    ids = [a['id'] for a in store.all_articles()
+                           if a.get('status') == 'published' and en_state(a) in ('none', 'outdated')]
+                job = start_job('translate', job_translate, ids)
+                return self.send_json({'job': job['id'], 'count': len(ids)})
+            if u.path == '/api/save-en':
+                aid, e = b.get('id', ''), b.get('en') or {}
+                a = store.get(aid)
+                if not a:
+                    return self.send_json({'error': 'not found'}, 404)
+                old = store.get_en(aid) or {}
+                e = {'title': e.get('title', '').strip(), 'hadith': e.get('hadith', '').strip(),
+                     'paragraphs': [p.strip() for p in e.get('paragraphs', []) if p and p.strip()],
+                     'status': e.get('status') or old.get('status') or 'review',
+                     'translated_by': old.get('translated_by', 'human') if e.get('paragraphs') else 'human',
+                     'urdu_hash': store.urdu_hash(a) if e.get('status') == 'published' else old.get('urdu_hash', store.urdu_hash(a))}
+                with LOCK:
+                    store.save_en(aid, e)
+                refresh_preview()
+                return self.send_json({'ok': True, 'en_state': en_state(a)})
+            if u.path == '/api/approve-en':
+                n = 0
+                with LOCK:
+                    for aid in b.get('ids', []):
+                        e, a = store.get_en(aid), store.get(aid)
+                        if e and a:
+                            e['status'] = 'published'
+                            e['urdu_hash'] = store.urdu_hash(a)
+                            store.save_en(aid, e)
+                            n += 1
+                refresh_preview()
+                return self.send_json({'approved': n})
             if u.path == '/api/delete':
                 with LOCK:
                     store.delete(b.get('id', ''))

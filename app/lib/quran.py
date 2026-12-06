@@ -98,6 +98,27 @@ def verse_text(ref, numbered=None):
     return ayat[0]
 
 
+def verse_en(ref):
+    """Saheeh International English translation for a reference (word ranges -> whole verse)."""
+    r = parse_ref(ref) if isinstance(ref, str) else ref
+    if not r:
+        raise ValueError(f'bad reference: {ref}')
+    ayat = data()['en'][r['surah'] - 1][r['from'] - 1:r['to']]
+    if len(ayat) > 1:
+        return ' '.join(f'{t} ({r["from"] + i})' for i, t in enumerate(ayat))
+    return ayat[0]
+
+
+def label_en(ref):
+    """'33:56' -> 'Surah Al-Ahzaab 33:56'"""
+    r = parse_ref(ref) if isinstance(ref, str) else ref
+    if not r:
+        return ''
+    s = data()['surahs'][r['surah'] - 1]
+    a = f"{r['from']}" + (f"-{r['to']}" if r['to'] != r['from'] else '')
+    return f"Surah {s['en']} {r['surah']}:{a}"
+
+
 def surah_name(n):
     return data()['surahs'][n - 1]['ur']
 

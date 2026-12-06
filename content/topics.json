@@ -3,22 +3,30 @@
     {
       "id": "durood",
       "name": "درود و سلام",
-      "about": "نبی کریم ﷺ پر درود و سلام کی فضیلت"
+      "about": "نبی کریم ﷺ پر درود و سلام کی فضیلت",
+      "name_en": "Blessings upon the Prophet ﷺ",
+      "about_en": "The virtue of sending durood and salam upon the Prophet ﷺ"
     },
     {
       "id": "istiqamat",
       "name": "ایمان اور استقامت",
-      "about": "ایمان پر ثابت قدمی"
+      "about": "ایمان پر ثابت قدمی",
+      "name_en": "Faith and Steadfastness",
+      "about_en": "Standing firm on faith"
     },
     {
       "id": "dua",
       "name": "دعا",
-      "about": "اللہ سے مانگنے کے آداب اور قرآنی دعائیں"
+      "about": "اللہ سے مانگنے کے آداب اور قرآنی دعائیں",
+      "name_en": "Du'a (Supplication)",
+      "about_en": "The etiquette of asking Allah, and Du'as from the Quran"
     },
     {
       "id": "shaitan",
       "name": "شیطان سے حفاظت",
-      "about": "شیطان کے وسوسوں سے بچاؤ"
+      "about": "شیطان کے وسوسوں سے بچاؤ",
+      "name_en": "Protection from Shaytan",
+      "about_en": "Guarding against Shaytan's whispers"
     }
   ]
 }

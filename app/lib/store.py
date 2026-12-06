@@ -20,7 +20,7 @@
 
 Every value is one line, so the files stay easy to read and edit by hand.
 """
-import json, os, re, datetime
+import hashlib, json, os, re, datetime
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 CONTENT = os.path.join(ROOT, 'content')
@@ -73,7 +73,7 @@ def all_articles(include_drafts=True):
         return out
     for dp, _, files in os.walk(ARTICLES):
         for f in files:
-            if f.endswith('.md'):
+            if f.endswith('.md') and not f.endswith('.en.md'):
                 with open(os.path.join(dp, f), encoding='utf-8') as fh:
                     a = parse(fh.read())
                 a.setdefault('id', f[:-3])
@@ -114,9 +114,47 @@ def save(a):
 
 
 def delete(aid):
-    p = path_for(aid)
-    if os.path.exists(p):
-        os.remove(p)
+    for p in (path_for(aid), en_path(aid)):
+        if os.path.exists(p):
+            os.remove(p)
+
+
+# --- English translations: <id>.en.md next to the Urdu file ----------------------------------
+EN_FIELDS = ['id', 'title', 'hadith', 'status', 'translated_by', 'urdu_hash']
+
+
+def en_path(aid):
+    return path_for(aid)[:-3] + '.en.md'
+
+
+def urdu_hash(a):
+    keys = ('title_ur', 'hadith', 'ayah_ref', 'ayah_text', 'title_ar')
+    raw = '\n'.join(str(a.get(k, '')) for k in keys) + '\n' + '\n'.join(a.get('paragraphs', []))
+    return hashlib.sha1(raw.encode('utf-8')).hexdigest()[:12]
+
+
+def get_en(aid):
+    p = en_path(aid)
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding='utf-8') as fh:
+        e = parse(fh.read())
+    e['id'] = aid
+    e.pop('topics', None)
+    return e
+
+
+def save_en(aid, e):
+    lines = ['---']
+    for k in EN_FIELDS:
+        v = aid if k == 'id' else e.get(k, '')
+        lines.append(f'{k}: {_clean(v)}')
+    lines.append('---')
+    body = '\n\n'.join(p.strip() for p in e.get('paragraphs', []) if p.strip())
+    p = en_path(aid)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('\n'.join(lines) + '\n' + body + '\n')
 
 
 def read_json(path, default):

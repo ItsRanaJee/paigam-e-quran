@@ -1,7 +1,7 @@
 """Claude prompts: dictation -> article, and topic suggestions."""
 import datetime, re
 
-from . import claude, quran
+from . import claude, quran, store
 
 COMPOSE_SYSTEM = """You are the writing assistant of Jamal Ahmed, an elderly Urdu author who writes a daily Quran reflection series called "پیغام قرآن : آج کی خاص پوسٹ".
 He dictates by voice in a mix of Urdu, Arabic and English. Speech recognition makes mistakes, and Arabic recitation often comes out as garbled Urdu-script words.
@@ -99,7 +99,7 @@ Assign every article to 1 topic (2 only if it truly belongs to both).
 
 Return JSON:
 {{
- "topics": [{{"id": "durood", "name": "درود و سلام", "about": "one short Urdu line"}}],
+ "topics": [{{"id": "durood", "name": "درود و سلام", "about": "one short Urdu line", "name_en": "Salutations on the Prophet ﷺ", "about_en": "one short English line"}}],
  "assign": {{"<article id>": ["durood"]}}
 }}
 
@@ -124,3 +124,65 @@ def suggest_topics(articles, existing=None):
     ids = {t['id'] for t in topics} | {t['id'] for t in (existing or [])}
     assign = {k: [x for x in v if x in ids] for k, v in (j.get('assign') or {}).items()}
     return topics, assign
+
+
+# --- English edition ---------------------------------------------------------------------------
+from . import script  # noqa: E402
+
+TRANSLATE_SYSTEM = """You translate the Urdu articles of Jamal Ahmed's Quran-reflection series "Paigam-e-Quran" into English for young English-speaking Muslims.
+Translate faithfully and completely: same meaning, same order, same paragraphs; nothing added, nothing left out. Write clear, warm, natural modern English, not word-for-word.
+Keep Islamic terms readers know (Allah, Salah, Du'a, Iman, Taqwa, Shaytan, Jannah, Hadith, Sahabah) and give a short English gloss in brackets the first time an uncommon term appears.
+Write ﷺ after the Prophet's name, and (RA) / (AS) where the Urdu has رضی اللہ عنہ / علیہ السلام.
+Markers like {{33:56}} stand for Quran verses: copy every marker exactly, in the same place. The app shows the verse with a standard English translation there, so do not translate or quote the verse yourself; the Urdu text usually paraphrases the verse right after the marker, translate that paraphrase as normal.
+Any other Arabic (a dua, a hadith in Arabic) stays in Arabic script, followed by its English meaning in brackets.
+Answer with JSON only."""
+
+TRANSLATE_PROMPT = """Translate this article into English.
+
+Return JSON:
+{{
+ "title": "English of the Urdu heading",
+ "hadith": "English of the opening hadith/quote (\\"\\" if there is none)",
+ "paragraphs": ["one English paragraph for each Urdu paragraph, in order"],
+ "notes": "anything a reviewer should double-check, else \\"\\""
+}}
+
+URDU HEADING: {title}
+OPENING HADITH/QUOTE: {hadith}
+ARTICLE ({n} paragraphs):
+<<<
+{body}
+>>>"""
+
+
+def quran_markers(text, threshold=0.85):
+    """Replace the author's verbatim Arabic Quran quotes with {{ref}} markers (for translation)."""
+    out = []
+    for is_ar, chunk in script.split_arabic(text):
+        if is_ar and len(quran.skeleton(chunk)) >= 12:
+            hits = quran.find(chunk, top=1)
+            # only whole verses: a short phrase stays as the author wrote it
+            if hits and hits[0]['score'] >= threshold and \
+                    len(quran.skeleton(chunk)) >= 0.8 * len(quran.skeleton(quran.verse_text(hits[0]['ref']))):
+                out.append('{{' + hits[0]['ref'] + '}}')
+                continue
+        out.append(chunk)
+    return ''.join(out)
+
+
+def translate(a):
+    """Urdu article -> English translation dict (status 'review')."""
+    paras = [quran_markers(p) for p in a.get('paragraphs', [])]
+    j = claude.ask_json(TRANSLATE_PROMPT.format(title=a.get('title_ur', ''), hadith=a.get('hadith', '') or '-',
+                                                n=len(paras), body='\n\n'.join(paras)),
+                        system=TRANSLATE_SYSTEM)
+    out = [p.strip() for p in j.get('paragraphs', []) if p and p.strip()]
+    if not out:
+        raise claude.ClaudeError('Claude returned an empty translation. Please try again.')
+    missing = [m for m in quran.markers(' '.join(paras)) if m not in quran.markers(' '.join(out))]
+    notes = (j.get('notes') or '').strip()
+    if missing:
+        notes = (notes + ' ' if notes else '') + 'Verse markers missing in translation: ' + ', '.join(missing)
+    return {'title': (j.get('title') or '').strip(), 'hadith': (j.get('hadith') or '').strip(),
+            'paragraphs': out, 'status': 'review', 'translated_by': 'claude',
+            'urdu_hash': store.urdu_hash(a), '_notes': notes}

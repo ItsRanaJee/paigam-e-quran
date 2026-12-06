@@ -26,7 +26,7 @@
   </div>
   <p class="help" id="nosr" hidden>⚠ یہ براؤزر آواز سے لکھنے کی سہولت نہیں دیتا۔ براہِ کرم Google Chrome میں کھولیں۔ آپ نیچے لکھ کر یا چسپاں کر کے بھی کام کر سکتے ہیں۔</p>
   <label for="transcript">جو آپ نے بولا (یہاں خود بھی لکھ یا درست کر سکتے ہیں)</label>
-  <textarea id="transcript" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
+  <textarea id="transcript" dir="rtl" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
   <p class="help">آیت پڑھیں اور سورہ اور آیت نمبر بھی بتا دیں، مثلاً «سورہ الاحزاب آیت چھپن»۔ آیت کا عربی متن خود بخود قرآن سے درست لگایا جائے گا۔</p>
   <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><button class="btn small" id="clearT">صاف کریں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
 </section>
@@ -39,12 +39,12 @@
   <div class="card">
     <div class="row" style="gap:20px"><div><label>تاریخ</label><input type="date" id="f_date" style="width:auto"></div><div id="statusBox"></div></div>
     <label for="f_title_ar">عربی سرخی <span class="en">Arabic heading: a verse reference like {{33:56/1-5}} or the Arabic text</span></label>
-    <input type="text" id="f_title_ar" class="ar" dir="rtl">
+    <input type="text" id="f_title_ar" dir="rtl" class="ar" dir="rtl">
     <div class="verse" id="p_title_ar" hidden></div>
     <label for="f_title_ur">اردو سرخی</label>
-    <input type="text" id="f_title_ur">
+    <input type="text" id="f_title_ur" dir="rtl">
     <label for="f_hadith">قرآن و حدیث کی روشنی میں <span class="en">Opening hadith / quote (optional)</span></label>
-    <textarea id="f_hadith" style="min-height:90px"></textarea>
+    <textarea id="f_hadith" dir="rtl" style="min-height:90px"></textarea>
   </div>
 
   <div class="card">
@@ -55,7 +55,7 @@
       <div style="flex:1"><label>تا آیت (اختیاری)</label><input type="number" id="m_to" min="1"></div>
     </div>
     <label for="f_ayah_label">حوالہ جیسا لکھا جائے</label>
-    <input type="text" id="f_ayah_label">
+    <input type="text" id="f_ayah_label" dir="rtl">
     <div class="verse" id="p_ayah"></div>
     <p class="help" id="ownText" hidden>یہ آیت مصنف کے اپنے لکھے ہوئے متن کے ساتھ ہے۔ <button class="btn small" id="useQuran">قرآن کے متن سے بدلیں</button></p>
   </div>
@@ -71,12 +71,12 @@
       </div>
       <div class="verse" id="v_prev"></div>
       <label>یا آیت کے چند الفاظ لکھ کر تلاش کریں</label>
-      <div class="row"><input type="text" id="v_find" class="ar" style="flex:1"><button class="btn small" id="v_go">تلاش</button></div>
+      <div class="row"><input type="text" id="v_find" dir="rtl" class="ar" style="flex:1"><button class="btn small" id="v_go">تلاش</button></div>
       <div id="v_hits"></div>
       <div class="row" style="margin-top:10px"><button class="btn pri small" id="v_ins">جہاں کرسر ہے وہاں داخل کریں</button><button class="btn small" id="v_close">بند کریں</button></div>
     </div>
-    <p class="help">ہر پیراگراف کے بیچ ایک خالی سطر چھوڑیں۔ ‎{{94:4}}‎ جیسی علامت کی جگہ کتاب میں آیت کا درست متن آئے گا۔</p>
-    <textarea id="f_body" style="min-height:420px"></textarea>
+    <p class="help"><span>ہر پیراگراف کے بیچ ایک خالی سطر چھوڑیں۔</span> <span>علامت جیسے</span> <b dir="ltr">{{94:4}}</b> <span>کی جگہ کتاب میں آیت کا درست متن آئے گا۔</span></p>
+    <textarea id="f_body" dir="rtl" style="min-height:420px"></textarea>
     <h2>آیات کی جانچ <span class="en">Every verse is taken from the Quran text; check that the right verse was chosen</span></h2>
     <div id="checks"></div>
   </div>
@@ -85,6 +85,18 @@
     <h2 style="margin-top:0">موضوع</h2>
     <div class="topicchips" id="topics"></div>
     <p class="help"><a href="/topics.html">موضوعات کا صفحہ</a> پر نئے موضوع بنا سکتے ہیں۔</p>
+  </div>
+
+  <div class="card" id="enCard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">انگریزی ترجمہ <span class="en">English translation</span></h2><span id="enState"></span></div>
+    <p class="help" id="enHelp">منظور کرنے پر Claude خودبخود انگریزی ترجمہ تیار کرے گا۔ وہ آپ کے دیکھ کر منظور کرنے کے بعد ہی انگریزی کتاب میں آئے گا۔</p>
+    <div class="row"><button class="btn small" id="enGo">✨ Claude سے ترجمہ کروائیں</button><span id="enBusy" hidden><span class="busy"></span> ترجمہ ہو رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
+    <div id="enForm" hidden>
+      <label for="e_title">English heading</label><input type="text" id="e_title" dir="ltr" class="entext">
+      <label for="e_hadith">Opening hadith / quote</label><textarea id="e_hadith" dir="ltr" class="entext" style="min-height:90px"></textarea>
+      <label for="e_body">Article (blank line between paragraphs; {{2:255}} = verse with its English meaning)</label><textarea id="e_body" dir="ltr" class="entext" style="min-height:380px"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn small" id="enSave">💾 انگریزی محفوظ کریں</button><button class="btn small blue" id="enPrev">👁️ انگریزی کتاب میں دیکھیں</button><button class="btn small pri" id="enApprove">✓ انگریزی منظور کریں</button></div>
+    </div>
   </div>
 
   <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)">
@@ -97,11 +109,12 @@
 </section>
 </div>
 
+<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 <script>
 topBar();
 const qs = new URLSearchParams(location.search);
-let art = { id: qs.get('id') || '', status: 'draft', topics: [], paragraphs: [] }, heard = {}, surahs = [];
+let art = { id: qs.get('id') || '', status: 'draft', topics: [], paragraphs: [] }, heard = {}, surahs = [], lastSave = {};
 const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $('#date').value = today;
 
@@ -257,6 +270,7 @@ async function save(status) {
   const a = collect(); if (status) a.status = status;
   if (!a.title_ur && !a.paragraphs.length) { toast('مضمون خالی ہے۔', 1); return null; }
   const r = await api('/api/save', { article: a });
+  lastSave = r;
   art = Object.assign(a, { id: r.id });
   history.replaceState(null, '', '?id=' + r.id);
   $('#statusBox').innerHTML = statusPill(art.status); $('#del').hidden = false;
@@ -264,7 +278,7 @@ async function save(status) {
   return r.id;
 }
 $('#saveDraft').onclick = async () => { try { if (await save(art.status === 'published' ? 'published' : 'draft')) toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); } };
-$('#approve').onclick = async () => { try { if (await save('published')) toast('✓ منظور ہو گیا۔ «انٹرنیٹ پر شائع کریں» دبانے پر آن لائن کتاب میں آ جائے گا۔'); } catch (x) { toast(x.message, 1); } };
+$('#approve').onclick = async () => { try { if (await save('published')) { toast('✓ منظور ہو گیا۔ «انٹرنیٹ پر شائع کریں» دبانے پر آن لائن کتاب میں آ جائے گا۔'); if (lastSave.translate_job) waitTranslation(lastSave.translate_job); } } catch (x) { toast(x.message, 1); } };
 $('#preview').onclick = async () => {
   const w = window.open('about:blank');
   try { const id = await save(); if (!id) return w.close(); await api('/api/preview', { drafts: true }); w.location = '/book/a/' + id + '.html'; }
@@ -273,14 +287,43 @@ $('#preview').onclick = async () => {
 $('#del').onclick = async () => { if (!confirm('یہ مضمون ہمیشہ کے لیے حذف کر دیں؟')) return; await api('/api/delete', { id: art.id }); location = '/'; };
 $('#more').onclick = () => { $('#step1').hidden = false; $('#step1').scrollIntoView({ behavior: 'smooth' }); };
 
+// ---------- English translation ----------
+const EN_STATE = { none: ['ابھی ترجمہ نہیں ہوا', ''], review: ['انگریزی: جائزہ باقی', 'warn'], published: ['انگریزی: شائع شدہ', 'ok'], outdated: ['اردو بدل گئی ہے، ترجمہ پرانا ہے', 'bad'] };
+function showEn(e, state) {
+  const [t, c] = EN_STATE[state] || EN_STATE.none;
+  $('#enState').innerHTML = `<span class="pill ${c}">${t}</span>`;
+  $('#enForm').hidden = !e;
+  $('#enGo').textContent = e ? '✨ دوبارہ ترجمہ کروائیں' : '✨ Claude سے ترجمہ کروائیں';
+  if (e) { $('#e_title').value = e.title || ''; $('#e_hadith').value = e.hadith || ''; $('#e_body').value = (e.paragraphs || []).join('\n\n'); }
+}
+async function loadEn() { if (!art.id) return showEn(null, 'none'); const r = await api('/api/article?id=' + art.id); showEn(r.en, r.en_state); }
+async function waitTranslation(job) {
+  $('#enBusy').hidden = false; $('#enGo').disabled = true;
+  try { const j = await waitJob(job); const last = j.log.slice(-1)[0] || ''; if (last.startsWith('✗')) toast(last, 1); else toast('✓ انگریزی ترجمہ تیار ہے۔ براہِ کرم دیکھ لیں۔'); await loadEn(); }
+  catch (x) { toast(x.message, 1); }
+  finally { $('#enBusy').hidden = true; $('#enGo').disabled = false; }
+}
+$('#enGo').onclick = async () => {
+  if ($('#enForm').hidden === false && !confirm('موجودہ انگریزی ترجمہ نئے ترجمے سے بدل دیں؟')) return;
+  try { const id = await save(); if (!id) return; const r = await api('/api/translate', { ids: [id] }); waitTranslation(r.job); } catch (x) { toast(x.message, 1); }
+};
+const collectEn = status => ({ title: $('#e_title').value, hadith: $('#e_hadith').value, paragraphs: $('#e_body').value.split(/\n\s*\n/), status });
+$('#enSave').onclick = async () => { try { const r = await api('/api/save-en', { id: art.id, en: collectEn() }); showEn(collectEn(), r.en_state); toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); } };
+$('#enApprove').onclick = async () => { try { const r = await api('/api/save-en', { id: art.id, en: collectEn('published') }); showEn(collectEn('published'), r.en_state); toast('✓ انگریزی ترجمہ منظور ہو گیا'); } catch (x) { toast(x.message, 1); } };
+$('#enPrev').onclick = async () => {
+  const w = window.open('about:blank');
+  try { await api('/api/save-en', { id: art.id, en: collectEn() }); await api('/api/preview', { drafts: true }); w.location = '/book/en/a/' + art.id + '.html'; }
+  catch (x) { w.close(); toast(x.message, 1); }
+};
+
 // ---------- start ----------
 (async () => {
   const [ss, tps] = await Promise.all([api('/api/surahs'), api('/api/topics')]);
   surahs = ss; fillSurahs($('#m_surah'), true); fillSurahs($('#v_surah'));
-  $('#topics').innerHTML = tps.map(t => `<label><input type="checkbox" value="${esc(t.id)}">${esc(t.name)}</label>`).join('') || '<span class="help">ابھی کوئی موضوع نہیں</span>';
+  $('#topics').innerHTML = tps.map(t => `<label><input type="checkbox" value="${esc(t.id)}">${esc(tname(t))}</label>`).join('') || '<span class="help">ابھی کوئی موضوع نہیں</span>';
   if (art.id) {
     const r = await api('/api/article?id=' + art.id);
-    art = r.article; fill(); renderChecks(r.verses);
+    art = r.article; fill(); renderChecks(r.verses); showEn(r.en, r.en_state);
     $('#step1').hidden = true; $('#step2').hidden = false; $('#more').hidden = false;
     $('#date').value = art.date || today;
   }

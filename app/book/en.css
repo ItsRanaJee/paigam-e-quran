@@ -1,0 +1,58 @@
+/* ---- language switch (both editions) ---- */
+.bar .lang{font-size:17px;line-height:1;height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:1px solid var(--gold);color:var(--gold);text-decoration:none;white-space:nowrap}
+.bar .lang:hover{background:var(--gold);color:var(--paper)}
+:root[lang=ur] .bar .lang{font-family:"Lora",Georgia,serif}
+:root[lang=en] .bar .lang{font-family:var(--ur);font-size:20px;padding-top:4px}
+
+/* ---- English edition: left-to-right, a book serif, Arabic stays right-to-left ---- */
+:root[lang=en]{--ur:"Lora",Georgia,"Times New Roman",serif;--fs:20px}
+:root[lang=en] body{line-height:1.75}
+:root[lang=en] .ar{font-family:var(--qa)}
+:root[lang=en] .txt p{text-align:left;text-align-last:auto;hyphens:auto}
+:root[lang=en] .txt p:first-child::first-letter{font-size:2.6em;float:left;line-height:.9;padding:6px 8px 0 0;font-weight:600}
+:root[lang=en] .prog{transform-origin:left;background:linear-gradient(to right,var(--em),var(--la),var(--ro),var(--sa))}
+:root[lang=en] .ref{translate:-50% 0}
+:root[lang=en] .cover h1{background:linear-gradient(to right,var(--em),var(--la) 40%,var(--ro) 70%,var(--sa));-webkit-background-clip:text;background-clip:text;font-size:clamp(44px,7vw,84px);line-height:1.15;letter-spacing:-.01em}
+:root[lang=en] .cover .au{font-size:26px}
+:root[lang=en] .cover .sub{font-size:18px;line-height:1.6}
+:root[lang=en] .toc h3::after{background:linear-gradient(to right,var(--gold),transparent)}
+:root[lang=en] .tt{font-size:16px;line-height:1.5}
+:root[lang=en] .tt b{text-align:right}
+:root[lang=en] .ti{line-height:1.5}
+:root[lang=en] .tn{padding-top:0;font:600 16px/1 "Lora",serif}
+:root[lang=en] .chh .tr{font-size:clamp(20px,2.2vw,24px);line-height:1.5;font-style:italic}
+:root[lang=en] .chh .big{text-align:right}
+:root[lang=en] .chm{font-size:16px}
+:root[lang=en] .bab{padding:3px 14px}
+:root[lang=en] .by{font-size:16px}
+:root[lang=en] .ql{font-size:15px;font-style:italic}
+:root[lang=en] .qh::before{content:"“"}
+:root[lang=en] .qh p{line-height:1.7}
+:root[lang=en] .ayen{margin:10px 0 0;font-size:.95em;line-height:1.65;font-style:italic;color:var(--ink)}
+:root[lang=en] .qen{font-style:italic}
+:root[lang=en] .vref{font-size:.75em}
+:root[lang=en] .card{line-height:1.5}
+:root[lang=en] .card b{text-align:right}
+:root[lang=en] .card span{font-size:17px}
+:root[lang=en] .tsh h2{font-size:28px;line-height:1.4}
+:root[lang=en] .month h3{font-size:22px}
+:root[lang=en] .tab,:root[lang=en] .search{font-size:17px;line-height:1.5}
+:root[lang=en] .nv,:root[lang=en] .chip{font-size:16px;line-height:1.5;padding-top:4px}
+:root[lang=en] .about h2{font-size:clamp(26px,3vw,34px);line-height:1.3}
+:root[lang=en] .about p{line-height:1.7}
+:root[lang=en] .bar .bt{font-size:20px}
+:root[lang=en] #tocbtn{font-family:var(--ur);font-size:16px}
+:root[lang=en][data-paper=lines] .txt p{line-height:var(--lh)}
+:root[lang=en]{--lh:calc(var(--fs) * 1.75)}
+:root[lang=en] .colo,:root[lang=en] .ftr{line-height:1.6}
+@media (max-width:960px){:root[lang=en] .toc{inset-inline-start:0;transform:translateX(-105%)}:root[lang=en] body.open .toc{transform:none}}
+@media (max-width:600px){:root[lang=en]{--fs:18px}}
+/* small phones: title on its own row, the controls on a second row */
+@media (max-width:600px){
+ .bar{flex-wrap:wrap;row-gap:4px;column-gap:6px;padding-block:6px}
+ .bar .bt{flex-basis:100%;text-align:center;margin-inline-end:0}
+ .bar button,.bar .lang{height:36px;min-width:38px}
+ .bar .lang{margin-inline-start:auto}
+ html{scroll-padding-top:100px}
+}
+#theme{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif}

@@ -30,36 +30,60 @@
     <button data-f="review" aria-pressed="false">جائزہ باقی</button>
     <button data-f="draft" aria-pressed="false">مسودے</button>
     <button data-f="published" aria-pressed="false">شائع شدہ</button>
+    <button data-f="en" aria-pressed="false">انگریزی جائزہ باقی</button>
   </div>
+  <div class="row" style="margin-bottom:10px"><button class="btn small" id="translateAll">🌐 سب کا انگریزی ترجمہ کروائیں</button><span class="help" id="trHelp"></span></div>
+  <div class="row" id="bulkEn" hidden style="margin-bottom:10px"><button class="btn small pri" id="approveAllEn">انگریزی والے سب منظور کریں</button><span class="help">صرف اس وقت جب آپ نے انہیں دیکھ لیا ہو</span></div>
   <div class="row" id="bulk" hidden style="margin-bottom:10px"><button class="btn small pri" id="approveAll">جائزہ والے سب منظور کریں</button><span class="help">صرف اس وقت جب آپ نے انہیں دیکھ لیا ہو</span></div>
   <div class="list" id="list"><p class="help"><span class="busy"></span></p></div>
 </div>
+<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 <script>
 topBar();
 let all = [], filter = 'all', topics = {};
 async function load() {
   const [st, arts, tps] = await Promise.all([api('/api/status'), api('/api/articles'), api('/api/topics')]);
-  all = arts; topics = Object.fromEntries(tps.map(t => [t.id, t.name]));
+  all = arts; topics = Object.fromEntries(tps.map(t => [t.id, tname(t)]));
   const c = st.counts;
   $('#status').innerHTML = `
     <span class="pill ${st.claude.found ? 'ok' : 'bad'}">${st.claude.found ? '✓ Claude جڑا ہوا ہے' : '✗ Claude نہیں ملا — سیٹ اپ دیکھیں'}</span>
     <span class="pill ${st.git_remote ? 'ok' : 'bad'}">${st.git_remote ? '✓ GitHub جڑا ہوا ہے' : '✗ GitHub نہیں جڑا'}</span>
     <span class="pill ok">${c.published} شائع شدہ</span><span class="pill warn">${c.review} جائزہ باقی</span><span class="pill blue">${c.draft} مسودے</span>
+    <span class="pill" dir="ltr">EN: ${st.en_counts.published} ✓ · ${st.en_counts.review + st.en_counts.outdated} ⚠ · ${st.en_counts.none} —</span>
     ${st.site_url ? `<a class="pill" href="${esc(st.site_url)}" target="_blank">🌐 آن لائن کتاب</a>` : ''}`;
   render();
 }
 function render() {
-  const rows = all.filter(a => filter === 'all' || a.status === filter);
+  const rows = all.filter(a => filter === 'all' || a.status === filter || (filter === 'en' && (a.en === 'review' || a.en === 'outdated')));
   $('#bulk').hidden = filter !== 'review' || !rows.length;
+  $('#bulkEn').hidden = filter !== 'en' || !rows.some(a => a.en === 'review');
   $('#list').innerHTML = rows.length ? rows.map(a => `
     <div class="item"><span class="d" dir="ltr">${esc(a.date)}</span>
-      <span class="t">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
-      <span>${statusPill(a.status)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
+      <span class="t" dir="rtl">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
+      <span>${statusPill(a.status)} ${enPill(a.en)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
       <a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
     : '<p class="help">یہاں کوئی مضمون نہیں۔</p>';
 }
 $$('#filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+const EN_PILL = { none: '', review: '<span class="pill warn" dir="ltr">EN ⚠</span>', outdated: '<span class="pill bad" dir="ltr">EN ⚠</span>', published: '<span class="pill ok" dir="ltr">EN ✓</span>' };
+function enPill(s) { return EN_PILL[s] || ''; }
+$('#approveAllEn').onclick = async () => {
+  const ids = all.filter(a => a.en === 'review').map(a => a.id);
+  if (!confirm(ids.length + ' انگریزی ترجمے منظور کر دیں؟')) return;
+  const r = await api('/api/approve-en', { ids }); toast(r.approved + ' ترجمے منظور ہو گئے'); load();
+};
+$('#translateAll').onclick = async () => {
+  const n = all.filter(a => a.status === 'published' && (a.en === 'none' || a.en === 'outdated')).length;
+  if (!n) return toast('سب شائع شدہ مضامین کا ترجمہ ہو چکا ہے۔');
+  if (!confirm(n + ' مضامین کا انگریزی ترجمہ کروائیں؟ اس میں کچھ وقت لگے گا۔')) return;
+  $('#pubBox').hidden = false; $('#pubTitle').textContent = 'انگریزی ترجمہ ہو رہا ہے…';
+  try {
+    const { job } = await api('/api/translate', {});
+    await waitJob(job, j => { $('#pubBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; $('#pubLog').textContent = j.log.join('\n'); });
+    $('#pubTitle').textContent = '✓ ترجمہ مکمل — «انگریزی جائزہ باقی» میں دیکھیں'; load();
+  } catch (x) { $('#pubTitle').textContent = '✗ ترجمہ نہیں ہو سکا'; $('#pubLog').textContent += '\n' + x.message; }
+};
 $('#approveAll').onclick = async () => {
   const ids = all.filter(a => a.status === 'review').map(a => a.id);
   if (!confirm(ids.length + ' مضامین منظور کر دیں؟')) return;

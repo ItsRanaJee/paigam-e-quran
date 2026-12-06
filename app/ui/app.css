@@ -75,3 +75,17 @@ td,th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:start;verti
 th{font-weight:400;color:var(--mute)}
 [hidden]{display:none!important}
 @media (max-width:700px){.item{grid-template-columns:1fr}.top{padding:6px 12px}.wrap{padding:12px}}
+
+.entext{font-family:Georgia,"Segoe UI",serif!important;font-size:18px!important;line-height:1.7!important}
+/* English interface */
+:root[lang=en] body{font-family:var(--ui);font-size:18px;line-height:1.6}
+:root[lang=en] .en{display:none}
+:root[lang=en] .top h1,:root[lang=en] h2{font-family:Georgia,serif;line-height:1.4}
+:root[lang=en] .tile b{font-family:Georgia,serif;font-size:22px;line-height:1.4}
+:root[lang=en] .btn,:root[lang=en] .tabs button,:root[lang=en] .langs button,:root[lang=en] .pill{line-height:1.4;padding-top:6px}
+:root[lang=en] label,:root[lang=en] .help,:root[lang=en] .item .t,:root[lang=en] .miclab{line-height:1.5}
+:root[lang=en] .miclab{font-size:22px}
+:root[lang=en] [dir=rtl]{font-family:var(--ur)}
+:root[lang=en] .ar,:root[lang=en] .verse{font-family:var(--qa)}
+.uilang{font-family:var(--ui);font-size:16px}
+:root[lang=en] .uilang{font-family:var(--ur);font-size:19px}

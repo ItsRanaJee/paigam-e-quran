@@ -18,7 +18,7 @@
   </div>
 
   <div class="card">
-    <table id="ttable"><thead><tr><th>نام</th><th>مختصر تعارف</th><th dir="ltr">id</th><th>مضامین</th><th></th></tr></thead><tbody></tbody></table>
+    <table id="ttable"><thead><tr><th>نام</th><th>مختصر تعارف</th><th>انگریزی نام</th><th>انگریزی تعارف</th><th dir="ltr">id</th><th>مضامین</th><th></th></tr></thead><tbody></tbody></table>
     <div class="row" style="margin-top:10px"><button class="btn small" id="addT">➕ نیا موضوع</button></div>
   </div>
 
@@ -29,6 +29,7 @@
     <button class="btn pri" id="save">✓ محفوظ کریں</button><span class="help" id="dirty"></span>
   </div>
 </div>
+<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 <script>
 topBar();
@@ -37,14 +38,16 @@ const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 function renderTopics() {
   const count = id => Object.values(assign).filter(v => v.includes(id)).length;
   $('#ttable tbody').innerHTML = topics.map((t, i) => `<tr>
-    <td><input type="text" data-i="${i}" data-k="name" value="${esc(t.name)}"></td>
-    <td><input type="text" data-i="${i}" data-k="about" value="${esc(t.about || '')}"></td>
+    <td><input type="text" dir="rtl" data-i="${i}" data-k="name" value="${esc(t.name)}"></td>
+    <td><input type="text" dir="rtl" data-i="${i}" data-k="about" value="${esc(t.about || '')}"></td>
+    <td><input type="text" dir="ltr" data-i="${i}" data-k="name_en" value="${esc(t.name_en || '')}"></td>
+    <td><input type="text" dir="ltr" data-i="${i}" data-k="about_en" value="${esc(t.about_en || '')}"></td>
     <td dir="ltr" class="help">${esc(t.id)}</td><td>${count(t.id)}</td>
     <td><button class="btn small red" data-del="${i}">ہٹائیں</button></td></tr>`).join('');
   $$('#ttable input').forEach(inp => inp.oninput = () => { topics[inp.dataset.i][inp.dataset.k] = inp.value; renderArts(); dirty(); });
   $$('#ttable [data-del]').forEach(b => b.onclick = () => { const t = topics[b.dataset.del]; if (!confirm(`«${t.name}» ہٹا دیں؟`)) return; topics.splice(b.dataset.del, 1); Object.keys(assign).forEach(k => assign[k] = assign[k].filter(x => x !== t.id)); renderTopics(); renderArts(); dirty(); });
 }
-function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
+function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(tname(t))}</option>`).join(''); }
 function renderArts() {
   $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}</td>
     <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td><select data-a="${a.id}" data-n="1">${opts(v[1])}</select></td></tr>`; }).join('');
