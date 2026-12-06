@@ -119,7 +119,7 @@ HEAD = '''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preload" href="{r}fonts/jameel-noori-nastaleeq.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}book.css">
-<script>try{{var t=localStorage.getItem('pq-theme');if(t)document.documentElement.dataset.theme=t;var p=localStorage.getItem('pq-paper');if(p)document.documentElement.dataset.paper=p;var f=localStorage.getItem('pq-fs');if(f)document.documentElement.style.setProperty('--fs',f+'px')}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('pq-theme');if(t)document.documentElement.dataset.theme=t;var p=localStorage.getItem('pq-paper');if(p)document.documentElement.dataset.paper=p;var z=localStorage.getItem('pq-zoom');if(z)document.documentElement.style.setProperty('--z',z)}}catch(e){{}}</script>
 </head>
 <body>
 <header class="bar"><a class="bt" href="{r}index.html">{book} <b>·</b> {author}</a>
@@ -130,10 +130,11 @@ HEAD = '''<!DOCTYPE html>
 SCRIPT = '''<script>
 {
 const R=document.documentElement,B=document.body;
-let fs=parseInt(getComputedStyle(R).getPropertyValue('--fs'))||24;
-const setFs=v=>{fs=Math.max(16,Math.min(34,v));R.style.setProperty('--fs',fs+'px');try{localStorage.setItem('pq-fs',fs)}catch(e){}};
-document.getElementById('up').onclick=()=>setFs(fs+2);
-document.getElementById('dn').onclick=()=>setFs(fs-2);
+// A+ / A- enlarge the whole reading area (text, verses, headings, cards, lines) together
+let z=parseFloat(getComputedStyle(R).getPropertyValue('--z'))||1;
+const setZ=v=>{z=Math.round(Math.max(.8,Math.min(1.8,v))*10)/10;R.style.setProperty('--z',z);try{localStorage.setItem('pq-zoom',z)}catch(e){}};
+document.getElementById('up').onclick=()=>setZ(z+.1);
+document.getElementById('dn').onclick=()=>setZ(z-.1);
 document.getElementById('theme').onclick=()=>{const dark=R.dataset.theme?R.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;R.dataset.theme=dark?'light':'dark';try{localStorage.setItem('pq-theme',R.dataset.theme)}catch(e){}};
 const PAPERS=[['plain','▢','سادہ'],['lines','☰','لکیریں'],['grid','▦','خانے']],pb=document.getElementById('paper');
 const setPaper=k=>{const p=PAPERS.find(x=>x[0]===k)||PAPERS[0];if(p[0]==='plain')delete R.dataset.paper;else R.dataset.paper=p[0];pb.textContent=p[1];pb.setAttribute('aria-label','صفحے کا پس منظر: '+p[2]);pb.title='صفحے کا پس منظر: '+p[2];try{localStorage.setItem('pq-paper',p[0])}catch(e){}};
