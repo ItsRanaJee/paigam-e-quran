@@ -198,6 +198,12 @@ def build(include_drafts=False, out=SITE):
         for n in ('base.css', 'extra.css'):
             f.write(open(os.path.join(HERE, 'book', n), encoding='utf-8').read() + '\n')
     open(os.path.join(out, '.nojekyll'), 'w').close()
+    photo = bk.get('author_photo') or ''
+    if photo and os.path.exists(os.path.join(store.CONTENT, photo)):
+        shutil.copy(os.path.join(store.CONTENT, photo), os.path.join(out, 'author' + os.path.splitext(photo)[1].lower()))
+        photo = 'author' + os.path.splitext(photo)[1].lower()
+    else:
+        photo = ''
 
     def title_ar(a):
         return arabic_field(a.get('title_ar')) or (verse_html(a['ayah_ref'], False) if a.get('ayah_ref') else '')
@@ -244,7 +250,7 @@ def build(include_drafts=False, out=SITE):
 <header class="chh"><div class="chm"><span class="bab">{E(tname[t])}</span><time dir="ltr" datetime="{E(a.get("date", ""))}">{en_date(a.get("date"))}</time></div>
 <h2><span class="ar big">{title_ar(a)}</span><span class="tr">{ur(a.get("title_ur", ""))}</span></h2></header>
 {hadith}
-<div class="by"><span>پیغام قرآن</span><i>۞</i><span>آج کی خاص پوسٹ</span><i>۞</i><span>{E(bk["author"])}</span></div>
+<div class="by"><span>پیغام قرآن</span><i>۞</i><span>آج کی خاص پوسٹ</span><i>۞</i><span class="byau">{f'<img src="../{photo}" alt="" width="34" height="34">' if photo else ''}{E(bk["author"])}</span></div>
 {ayah_html}
 <div class="txt">{body}</div>
 <footer class="chf"><span class="orn">۞ ۞ ۞</span><div class="chips" style="justify-content:center;margin-bottom:14px">{tchips}</div><nav class="pn">{prev}{nxt}</nav></footer>
@@ -282,12 +288,17 @@ def build(include_drafts=False, out=SITE):
                     for t in tlist if by_topic[t['id']])
     years = sorted({(a.get('date') or '')[:4] for a in arts if a.get('date')})
     span = (quran.urdu_digits(int(years[0])) + (' – ' + quran.urdu_digits(int(years[-1])) if years[-1] != years[0] else '')) if years else ''
+    bio = ''.join(f'<p>{ur(x)}</p>' for x in re.split(r'\n\s*\n|\n', bk.get('author_bio') or '') if x.strip())
+    about = (f'<section class="about" id="about">{f"<img src=\"{photo}\" alt=\"{E(bk["author"])}\" width=\"200\" height=\"200\">" if photo else ""}'
+             f'<div><span class="ab">مصنف کے بارے میں</span><h2>{E(bk["author"])}</h2>'
+             f'{bio or "<p>" + E(bk.get("subtitle", "")) + "</p>"}'
+             f'<p class="abn">{quran.urdu_digits(len(arts))} مضامین{(" · " + span) if span else ""}</p></div></section>')
     page = HEAD.format(title=E(bk['title'] + ' — ' + bk['author']), desc=E(bk.get('subtitle', '')), r='',
                        book=E(bk['title']), author=E(bk['author']), tocbtn='')
     page += f'''<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:1180px">
 <main>
 <section class="cover">
-<div><h1>{E(bk["title"])}</h1><p class="au">{E(bk["author"])}</p>
+<div><h1>{E(bk["title"])}</h1><p class="au">{f'<a class="aup" href="#about"><img src="{photo}" alt="{E(bk["author"])}" width="64" height="64"></a>' if photo else ''}{E(bk["author"])}</p>
 <p class="sub">{E(bk.get("subtitle", ""))} · {quran.urdu_digits(len(arts))} مضامین{(" · " + span) if span else ""}</p>
 <div class="chips">{chips}</div></div>
 <div class="ros">{rosette()}</div>
@@ -298,6 +309,7 @@ def build(include_drafts=False, out=SITE):
 <div id="v-topics">{sections or '<p class="empty">ابھی کوئی مضمون شائع نہیں ہوا۔</p>'}</div>
 <div id="v-dates" hidden>{"".join(months)}</div>
 <div id="v-search" hidden></div>
+{about}
 <p class="ftr">{E(bk["title"])} · {E(bk["author"])}<br>قرآنی آیات کا متن: شاہ فہد قرآن کمپلیکس (انڈو پاک رسم الخط)</p>
 </main></div>
 {SCRIPT}
