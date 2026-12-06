@@ -62,7 +62,7 @@ function render() {
     <div class="item"><span class="d" dir="ltr">${esc(a.date)}</span>
       <span class="t" dir="rtl">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
       <span>${statusPill(a.status)} ${enPill(a.en)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
-      <a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
+      ${a.status === 'published' ? `<button class="btn small wa" onclick="openShare('${a.id}')">WhatsApp</button>` : ''}<a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
     : '<p class="help">یہاں کوئی مضمون نہیں۔</p>';
 }
 $$('#filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
@@ -97,6 +97,8 @@ $('#publish').onclick = async () => {
     const { job } = await api('/api/publish', {});
     await waitJob(job, j => { $('#pubBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; $('#pubLog').textContent = j.log.join('\n'); });
     $('#pubTitle').textContent = '✓ شائع ہو گیا';
+    const latest = all.filter(a => a.status === 'published').sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0];
+    if (latest) { const b = document.createElement('button'); b.className = 'btn wa'; b.style.marginTop = '10px'; b.textContent = 'تازہ مضمون WhatsApp پر بھیجیں'; b.onclick = () => openShare(latest.id); $('#pubTitle').after(b); }
   } catch (x) { $('#pubTitle').textContent = '✗ شائع نہیں ہو سکا'; $('#pubLog').textContent += '\n' + x.message; }
 };
 load().catch(e => toast(e.message, 1));

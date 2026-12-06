@@ -130,6 +130,64 @@ def job_publish(job, message):
     return {'pushed': True}
 
 
+# --- sharing (WhatsApp) -------------------------------------------------------------------------------
+def book_url():
+    try:
+        return site_url(git('remote', 'get-url', 'origin'))
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+def _resolve(text, en=False):
+    def rep(m):
+        ref = m.group(1).strip()
+        try:
+            ar = quran.verse_text(ref)
+            return f'﴿{ar}﴾ ({quran.label_en(ref)}: “{quran.verse_en(ref)}”)' if en else f'﴿{ar}﴾'
+        except ValueError:
+            return m.group(0)
+    return quran.MARKER_RE.sub(rep, text or '')
+
+
+def _short(text, n=280):
+    t = ' '.join(quran.MARKER_RE.sub(' ', text or '').split())
+    return t if len(t) <= n else t[:n].rsplit(' ', 1)[0] + '…'
+
+
+def share_texts(a):
+    bk, base = store.book(), book_url()
+    out = {'book_url': base, 'live': bool(base)}
+    first = (a.get('paragraphs') or [''])[0]
+    label = a.get('ayah_label') or (quran.label(a['ayah_ref']) if a.get('ayah_ref') else '')
+    ayah = a.get('ayah_text') or (quran.verse_text(a['ayah_ref']) if a.get('ayah_ref') else '')
+    url = f"{base}a/{a['id']}.html" if base else ''
+    head = f"📖 *{bk.get('title', 'پیغام قرآن')}* — {bk.get('author', '')}"
+    out['url_ur'] = url
+    out['short_ur'] = f"{head}\n\n*{a.get('title_ur', '')}*\n{label}\n\n{_short(first)}\n\n👇 پورا مضمون پڑھیں:\n{url}".strip()
+    # same shape as his old WhatsApp posts
+    hl = a.get('hadith_label') or 'قرآن و حدیث کی روشنی میں'
+    parts = [f"{_resolve(a.get('title_ar', ''))}\n*{a.get('title_ur', '')}*".strip(), a.get('date', ''),
+             f"{hl}....\n{a['hadith']}" if a.get('hadith') else '',
+             f"پیغام قرآن : آج کی خاص پوسٹ :{bk.get('author', '')}: {label} : {ayah}" if ayah else '']
+    parts += [_resolve(p) for p in a.get('paragraphs', [])]
+    parts += [f"— {bk.get('author', '')}", f"👇 پوری کتاب: {base}" if base else '']
+    out['full_ur'] = '\n\n'.join(x for x in parts if x and x.strip())
+    e = store.get_en(a['id'])
+    if e and e.get('status') == 'published' and e.get('paragraphs'):
+        url_en = f"{base}en/a/{a['id']}.html" if base else ''
+        lab = quran.label_en(a['ayah_ref']) if a.get('ayah_ref') else ''
+        mean = f'“{quran.verse_en(a["ayah_ref"])}”' if a.get('ayah_ref') else ''
+        head_en = f"📖 *{bk.get('title_en') or 'Paigam-e-Quran'}* — {bk.get('author_en') or bk.get('author', '')}"
+        out['url_en'] = url_en
+        out['short_en'] = f"{head_en}\n\n*{e.get('title', '')}*\n{lab}\n\n{_short(e['paragraphs'][0])}\n\n👇 Read the full article:\n{url_en}".strip()
+        parts = [_resolve(a.get('title_ar', '')), f"*{e.get('title', '')}*", a.get('date', ''), e.get('hadith', ''),
+                 f"{lab}\n{ayah}\n{mean}" if ayah else '']
+        parts += [_resolve(p, en=True) for p in e['paragraphs']]
+        parts += [f"— {bk.get('author_en') or bk.get('author', '')}", f"👇 The whole book: {base}en/" if base else '']
+        out['full_en'] = '\n\n'.join(x for x in parts if x and x.strip())
+    return out
+
+
 # --- HTTP --------------------------------------------------------------------------------------------
 def en_state(a, e=None):
     e = e if e is not None else store.get_en(a['id'])
@@ -253,6 +311,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({'article': a, 'verses': ai.verse_report(a), 'en': e, 'en_state': en_state(a, e)})
             if u.path == '/api/topics':
                 return self.send_json(store.topics())
+            if u.path == '/api/share':
+                a = store.get(q.get('id', ''))
+                if not a:
+                    return self.send_json({'error': 'نہیں ملا'}, 404)
+                return self.send_json(share_texts(a))
             if u.path == '/api/job':
                 j = JOBS.get(q.get('id', ''))
                 return self.send_json(j or {'error': 'نہیں ملا'}, 200 if j else 404)

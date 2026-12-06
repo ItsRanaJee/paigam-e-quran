@@ -4,6 +4,13 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  'WhatsApp پر بھیجیں': 'Share on WhatsApp', 'WhatsApp پر بھیجیں (لنک کے ساتھ)': 'Send on WhatsApp (with link)',
+  '📋 پورا مضمون کاپی کریں': '📋 Copy the full article', '🔗 صرف لنک': '🔗 Link only', '📖 پوری کتاب کا لنک کاپی کریں': '📖 Copy the link to the whole book',
+  'تازہ مضمون WhatsApp پر بھیجیں': 'Share the latest article on WhatsApp',
+  '✓ کاپی ہو گیا۔ اب WhatsApp میں گروپ کھول کر پیسٹ کریں (Ctrl+V)۔': '✓ Copied. Now open the group in WhatsApp and paste (Ctrl+V).',
+  'GitHub کا پتہ نہیں ملا، اس لیے لنک نہیں بن سکا': 'GitHub address not found, so no link could be made',
+  '«WhatsApp پر بھیجیں» دبانے سے WhatsApp کھلے گا۔ گروپ یا شخص چنیں، پھر بھیج دیں۔ لنک انٹرنیٹ پر شائع کرنے کے چند منٹ بعد کام کرتا ہے۔': '“Send on WhatsApp” opens WhatsApp. Pick the group or person, then send. The link works a few minutes after publishing online.',
+  'پہلے کی طرح پورا مضمون بھیجنا ہو تو «پورا مضمون کاپی کریں» دبائیں اور WhatsApp میں پیسٹ کریں۔': 'To send the whole article as before, press “Copy the full article” and paste it in WhatsApp.',
   // shared
   'پیغام قرآن — لکھنے کی میز': 'Paigam-e-Quran — Writing desk', 'پیغام قرآن': 'Paigam-e-Quran', 'لکھنے کی میز': 'Writing desk',
   'گھر': 'Home', 'نیا مضمون': 'New article', 'کتاب': 'Book', 'مسودہ': 'Draft', 'جائزہ باقی': 'Awaiting review', 'شائع شدہ': 'Published',

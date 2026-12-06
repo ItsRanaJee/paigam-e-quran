@@ -103,6 +103,7 @@
     <button class="btn" id="saveDraft">💾 مسودہ محفوظ کریں</button>
     <button class="btn blue" id="preview">👁️ کتاب میں دیکھیں</button>
     <button class="btn pri" id="approve">✓ منظور کریں</button>
+    <button class="btn wa" id="share" hidden>WhatsApp پر بھیجیں</button>
     <span class="sp" style="flex:1"></span>
     <button class="btn small red" id="del" hidden>حذف کریں</button>
   </div>
@@ -182,6 +183,7 @@ function fill() {
   $('#m_surah').value = m ? m[1] : ''; $('#m_from').value = m ? m[2] : ''; $('#m_to').value = m && m[3] ? m[3] : '';
   $('#statusBox').innerHTML = statusPill(art.status);
   $('#del').hidden = !art.id;
+  $('#share').hidden = art.status !== 'published';
   $$('#topics input').forEach(i => i.checked = (art.topics || []).includes(i.value));
   showTitle(); showAyah();
 }
@@ -273,7 +275,7 @@ async function save(status) {
   lastSave = r;
   art = Object.assign(a, { id: r.id });
   history.replaceState(null, '', '?id=' + r.id);
-  $('#statusBox').innerHTML = statusPill(art.status); $('#del').hidden = false;
+  $('#statusBox').innerHTML = statusPill(art.status); $('#del').hidden = false; $('#share').hidden = art.status !== 'published';
   localStorage.removeItem('pq-transcript');
   return r.id;
 }
@@ -285,6 +287,7 @@ $('#preview').onclick = async () => {
   catch (x) { w.close(); toast(x.message, 1); }
 };
 $('#del').onclick = async () => { if (!confirm('یہ مضمون ہمیشہ کے لیے حذف کر دیں؟')) return; await api('/api/delete', { id: art.id }); location = '/'; };
+$('#share').onclick = () => openShare(art.id);
 $('#more').onclick = () => { $('#step1').hidden = false; $('#step1').scrollIntoView({ behavior: 'smooth' }); };
 
 // ---------- English translation ----------

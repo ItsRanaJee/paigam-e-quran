@@ -47,3 +47,42 @@ function topBar(active) {
   document.body.prepend(h);
 }
 const tname = t => (typeof UI_LANG !== 'undefined' && UI_LANG === 'en' && t.name_en) || t.name;
+
+// ---------- share on WhatsApp ----------
+const WA = t => window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+  toast('✓ کاپی ہو گیا۔ اب WhatsApp میں گروپ کھول کر پیسٹ کریں (Ctrl+V)۔');
+}
+async function openShare(id) {
+  let s;
+  try { s = await api('/api/share?id=' + encodeURIComponent(id)); } catch (x) { return toast(x.message, 1); }
+  $$('.shareModal').forEach(m => m.parentNode.removeChild(m));
+  const m = document.createElement('div');
+  m.className = 'shareModal';
+  const block = (lang, title) => s['short_' + lang] ? `
+    <div class="card"><h3>${title}</h3>
+      <div class="row">
+        <button class="btn wa" data-act="wa" data-l="${lang}">WhatsApp پر بھیجیں (لنک کے ساتھ)</button>
+        <button class="btn" data-act="full" data-l="${lang}">📋 پورا مضمون کاپی کریں</button>
+        <button class="btn small" data-act="link" data-l="${lang}">🔗 صرف لنک</button>
+      </div></div>` : '';
+  m.innerHTML = `<div class="sheet"><div class="row"><h2 style="margin:0">WhatsApp پر بھیجیں</h2><span class="sp"></span><button class="btn small" data-act="close">✕</button></div>
+    ${s.live ? '' : '<p class="pill bad">GitHub کا پتہ نہیں ملا، اس لیے لنک نہیں بن سکا</p>'}
+    <p class="help">«WhatsApp پر بھیجیں» دبانے سے WhatsApp کھلے گا۔ گروپ یا شخص چنیں، پھر بھیج دیں۔ لنک انٹرنیٹ پر شائع کرنے کے چند منٹ بعد کام کرتا ہے۔</p>
+    <p class="help">پہلے کی طرح پورا مضمون بھیجنا ہو تو «پورا مضمون کاپی کریں» دبائیں اور WhatsApp میں پیسٹ کریں۔</p>
+    ${block('ur', 'اردو')}${block('en', 'English')}
+    <div class="row"><button class="btn small" data-act="book">📖 پوری کتاب کا لنک کاپی کریں</button></div></div>`;
+  m.onclick = e => {
+    const b = e.target.closest('[data-act]');
+    if (e.target === m || (b && b.dataset.act === 'close')) return m.parentNode.removeChild(m);
+    if (!b) return;
+    const l = b.dataset.l;
+    if (b.dataset.act === 'wa') WA(s['short_' + l]);
+    if (b.dataset.act === 'full') copyText(s['full_' + l]);
+    if (b.dataset.act === 'link') copyText(s['url_' + l]);
+    if (b.dataset.act === 'book') copyText(s.book_url);
+  };
+  document.body.appendChild(m);
+}

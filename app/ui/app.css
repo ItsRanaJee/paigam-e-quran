@@ -89,3 +89,11 @@ th{font-weight:400;color:var(--mute)}
 :root[lang=en] .ar,:root[lang=en] .verse{font-family:var(--qa)}
 .uilang{font-family:var(--ui);font-size:16px}
 :root[lang=en] .uilang{font-family:var(--ur);font-size:19px}
+
+/* share sheet */
+.shareModal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.shareModal .sheet{background:var(--bg);border-radius:18px;padding:22px;max-width:720px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.shareModal .card h3{margin:0 0 10px}
+.btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.btn.wa:hover{background:#18763f}
+.sheet .sp{flex:1}
