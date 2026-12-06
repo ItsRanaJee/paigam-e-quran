@@ -1,0 +1,349 @@
+"""Paigam-e-Quran writing desk: a small local web app.
+
+    python app/server.py        then open http://localhost:8765
+
+Runs only on this computer (127.0.0.1). Uses Python's standard library only.
+"""
+import base64, json, os, subprocess, sys, threading, time, traceback, uuid, webbrowser
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from lib import ai, claude, legacy, quran, store  # noqa: E402
+import build_book  # noqa: E402
+
+PORT = int(os.environ.get('PAIGAM_PORT', '8765'))
+UI = os.path.join(HERE, 'ui')
+PREVIEW = os.path.join(store.ROOT, '.preview')
+JOBS = {}
+LOCK = threading.Lock()
+BUILD_LOCK = threading.Lock()
+
+
+# --- background jobs (import, topic suggestions, publish) ------------------------------------------
+def start_job(kind, fn, *args):
+    jid = uuid.uuid4().hex[:10]
+    job = {'id': jid, 'kind': kind, 'state': 'running', 'done': 0, 'total': 0, 'log': [], 'result': None,
+           'error': None, 'started': time.time()}
+    JOBS[jid] = job
+
+    def run():
+        try:
+            job['result'] = fn(job, *args)
+            job['state'] = 'done'
+        except Exception as ex:  # noqa: BLE001
+            job['state'] = 'error'
+            job['error'] = str(ex)
+            traceback.print_exc()
+    threading.Thread(target=run, daemon=True).start()
+    return job
+
+
+def job_import(job, files, use_claude):
+    texts = []
+    for f in files:
+        raw = base64.b64decode(f['data'])
+        try:
+            texts.append((f['name'], legacy.read_bytes(f['name'], raw)))
+        except Exception as ex:  # noqa: BLE001
+            job['log'].append(f'✗ {f["name"]}: پڑھا نہیں جا سکا ({ex})')
+    blocks = [(n, b) for n, t in texts for b in legacy.split_articles(t)]
+    job['total'] = len(blocks)
+    existing = {(a.get('date'), legacy.letters(' '.join(a.get('paragraphs', [])))[:200]) for a in store.all_articles()}
+    saved = []
+    for name, block in blocks:
+        try:
+            [(a, method)] = legacy.import_text(name, block, use_claude=use_claude)
+        except claude.ClaudeError as ex:
+            a = {'date': '', 'title_ur': '', 'topics': [], 'paragraphs': [p for p in block.split('\n') if p.strip()],
+                 '_note': f'Claude دستیاب نہیں: {ex}'}
+            method = 'raw'
+        key = (a.get('date'), legacy.letters(' '.join(a.get('paragraphs', [])))[:200])
+        if key in existing:
+            job['log'].append(f'• پہلے سے موجود، چھوڑ دیا: {a.get("title_ur", "")[:60]}')
+        else:
+            existing.add(key)
+            note = a.pop('_note', '')
+            a['status'] = 'review'
+            with LOCK:
+                aid = store.save(a)
+            saved.append({'id': aid, 'method': method, 'note': note, 'title': a.get('title_ur', ''),
+                          'date': a.get('date', ''), 'ref': a.get('ayah_ref', '')})
+            mark = {'pattern': '✓', 'claude': '✓', 'raw': '⚠'}[method]
+            job['log'].append(f'{mark} {a.get("date", "")} {a.get("title_ur", "")[:70]}')
+        job['done'] += 1
+    return {'saved': saved}
+
+
+def job_topics(job, only_new):
+    arts = store.all_articles()
+    if only_new:
+        arts = [a for a in arts if not a.get('topics')]
+    existing = store.topics()
+    job['total'] = max(1, (len(arts) + 79) // 80)
+    topics, assign = list(existing), {}
+    for i in range(0, len(arts), 80):
+        new, asg = ai.suggest_topics(arts[i:i + 80], topics or None)
+        for t in new:
+            if t['id'] not in {x['id'] for x in topics}:
+                topics.append({'id': t['id'], 'name': t['name'], 'about': t.get('about', '')})
+        assign.update(asg)
+        job['done'] += 1
+        job['log'].append(f'✓ {min(i + 80, len(arts))} / {len(arts)} مضامین')
+    titles = {a['id']: a.get('title_ur', '') for a in arts}
+    return {'topics': topics, 'assign': assign, 'titles': titles}
+
+
+def git(*args, check=True):
+    r = subprocess.run(['git', *args], cwd=store.ROOT, capture_output=True,
+                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    out = (r.stdout + r.stderr).decode('utf-8', 'replace').strip()
+    if check and r.returncode != 0:
+        raise RuntimeError(f'git {args[0]}: {out[-600:]}')
+    return out
+
+
+def job_publish(job, message):
+    job['total'] = 4
+    with BUILD_LOCK:  # make sure the book builds before sending
+        build_book.build(include_drafts=True, out=PREVIEW)
+    job['done'] = 1
+    job['log'].append('✓ کتاب تیار ہو گئی')
+    git('add', '-A', 'content')
+    status = git('status', '--porcelain', 'content')
+    if status:
+        git('commit', '-m', message or 'مضامین کی تازہ کاری')
+        job['log'].append('✓ تبدیلیاں محفوظ ہو گئیں')
+    else:
+        job['log'].append('• کوئی نئی تبدیلی نہیں')
+    job['done'] = 2
+    try:
+        git('pull', '--rebase', '--autostash')
+    except RuntimeError as ex:
+        job['log'].append(f'⚠ {ex}')
+    job['done'] = 3
+    git('push')
+    job['done'] = 4
+    job['log'].append('✓ GitHub پر بھیج دیا۔ چند منٹ میں ویب سائٹ پر نظر آئے گا۔')
+    return {'pushed': True}
+
+
+# --- HTTP --------------------------------------------------------------------------------------------
+def summary(a):
+    return {k: a.get(k, '') for k in ('id', 'date', 'title_ur', 'topics', 'status', 'ayah_label', 'ayah_ref', 'source')}
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        if '/api/job' not in (args[0] if args else ''):
+            sys.stderr.write('  ' + (fmt % args) + '\n')
+
+    def send_json(self, obj, code=200):
+        b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def body(self):
+        n = int(self.headers.get('Content-Length') or 0)
+        return json.loads(self.rfile.read(n).decode('utf-8')) if n else {}
+
+    def translate_path(self, path):
+        p = urlparse(path).path
+        if p.startswith('/book/'):
+            base, rel = PREVIEW, p[len('/book/'):]
+        else:
+            base, rel = UI, p.lstrip('/')
+        rel = rel or 'index.html'
+        full = os.path.normpath(os.path.join(base, *[x for x in rel.split('/') if x not in ('', '..')]))
+        if os.path.isdir(full):
+            full = os.path.join(full, 'index.html')
+        return full
+
+    def end_headers(self):
+        if not self.path.startswith('/api/'):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
+    def guard(self):
+        # only pages served by this app may call the API
+        origin = self.headers.get('Origin')
+        if origin and urlparse(origin).hostname not in ('localhost', '127.0.0.1'):
+            self.send_json({'error': 'forbidden'}, 403)
+            return False
+        return True
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path == '/book' :
+            self.send_response(302); self.send_header('Location', '/book/'); self.end_headers(); return
+        if not u.path.startswith('/api/'):
+            return super().do_GET()
+        try:
+            if u.path == '/api/status':
+                remote = ''
+                try:
+                    remote = git('remote', 'get-url', 'origin')
+                except Exception:  # noqa: BLE001
+                    pass
+                arts = store.all_articles()
+                return self.send_json({'claude': claude.status(), 'git_remote': remote, 'book': store.book(),
+                                       'counts': {s: sum(1 for a in arts if a.get('status') == s)
+                                                  for s in ('published', 'review', 'draft')},
+                                       'site_url': site_url(remote)})
+            if u.path == '/api/articles':
+                return self.send_json([summary(a) for a in reversed(store.all_articles())])
+            if u.path == '/api/article':
+                a = store.get(q.get('id', ''))
+                if not a:
+                    return self.send_json({'error': 'نہیں ملا'}, 404)
+                return self.send_json({'article': a, 'verses': ai.verse_report(a)})
+            if u.path == '/api/topics':
+                return self.send_json(store.topics())
+            if u.path == '/api/job':
+                j = JOBS.get(q.get('id', ''))
+                return self.send_json(j or {'error': 'نہیں ملا'}, 200 if j else 404)
+            if u.path == '/api/verse':
+                ref = q.get('ref', '')
+                p = quran.parse_ref(ref)
+                if not p:
+                    return self.send_json({'error': 'غلط حوالہ'}, 400)
+                return self.send_json({'ref': quran.ref_key(p), 'text': quran.verse_text(p), 'label': quran.label(p)})
+            if u.path == '/api/find-verse':
+                return self.send_json(quran.find(q.get('text', ''), top=5))
+            if u.path == '/api/surahs':
+                return self.send_json([{'n': s['n'], 'name': s['ur'], 'count': s['count']} for s in quran.data()['surahs']])
+            self.send_json({'error': 'not found'}, 404)
+        except Exception as ex:  # noqa: BLE001
+            traceback.print_exc()
+            self.send_json({'error': str(ex)}, 500)
+
+    def do_POST(self):
+        if not self.guard():
+            return
+        u = urlparse(self.path)
+        try:
+            b = self.body()
+            if u.path == '/api/compose':
+                a, verses, notes = ai.compose(b.get('text', ''), b.get('date'))
+                return self.send_json({'article': a, 'verses': verses, 'notes': notes})
+            if u.path == '/api/check':
+                a = b.get('article') or {}
+                return self.send_json({'verses': ai.verse_report(a, b.get('heard'))})
+            if u.path == '/api/save':
+                a = b.get('article') or {}
+                old = a.get('id')
+                if old and store.get(old) and old[:10] != a.get('date', old[:10]):
+                    with LOCK:
+                        store.delete(old)
+                    a['id'] = ''
+                a['paragraphs'] = [p.strip() for p in a.get('paragraphs', []) if p and p.strip()]
+                with LOCK:
+                    aid = store.save(a)
+                refresh_preview()
+                return self.send_json({'id': aid})
+            if u.path == '/api/delete':
+                with LOCK:
+                    store.delete(b.get('id', ''))
+                return self.send_json({'ok': True})
+            if u.path == '/api/approve':
+                n = 0
+                with LOCK:
+                    for aid in b.get('ids', []):
+                        a = store.get(aid)
+                        if a:
+                            a['status'] = 'published'
+                            store.save(a)
+                            n += 1
+                refresh_preview()
+                return self.send_json({'approved': n})
+            if u.path == '/api/import':
+                job = start_job('import', job_import, b.get('files', []), b.get('use_claude', True))
+                return self.send_json({'job': job['id']})
+            if u.path == '/api/topics/suggest':
+                job = start_job('topics', job_topics, b.get('only_new', False))
+                return self.send_json({'job': job['id']})
+            if u.path == '/api/topics/save':
+                topics = [t for t in b.get('topics', []) if t.get('id') and t.get('name')]
+                with LOCK:
+                    store.save_topics(topics)
+                    for aid, ts in (b.get('assign') or {}).items():
+                        a = store.get(aid)
+                        if a and a.get('topics') != ts:
+                            a['topics'] = ts
+                            store.save(a)
+                refresh_preview()
+                return self.send_json({'ok': True})
+            if u.path == '/api/preview':
+                with BUILD_LOCK:
+                    r = build_book.build(include_drafts=b.get('drafts', True), out=PREVIEW)
+                return self.send_json(r)
+            if u.path == '/api/publish':
+                job = start_job('publish', job_publish, b.get('message', ''))
+                return self.send_json({'job': job['id']})
+            self.send_json({'error': 'not found'}, 404)
+        except claude.ClaudeError as ex:
+            self.send_json({'error': str(ex)}, 502)
+        except Exception as ex:  # noqa: BLE001
+            traceback.print_exc()
+            self.send_json({'error': str(ex)}, 500)
+
+
+def refresh_preview():
+    def run():
+        try:
+            with BUILD_LOCK:
+                build_book.build(include_drafts=True, out=PREVIEW)
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+    threading.Thread(target=run, daemon=True).start()
+
+
+def site_url(remote):
+    import re
+    m = re.search(r'github\.com[:/]([^/]+)/([^/.]+)', remote or '')
+    return f'https://{m.group(1).lower()}.github.io/{m.group(2)}/' if m else ''
+
+
+def open_browser(url):
+    """Prefer Google Chrome in a clean app window (voice typing works best there)."""
+    for base in (os.environ.get('PROGRAMFILES', ''), os.environ.get('PROGRAMFILES(X86)', ''), os.environ.get('LOCALAPPDATA', '')):
+        chrome = os.path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe')
+        if base and os.path.exists(chrome):
+            subprocess.Popen([chrome, f'--app={url}', '--start-maximized'])
+            return
+    webbrowser.open(url)
+
+
+def main():
+    os.makedirs(PREVIEW, exist_ok=True)
+    try:
+        build_book.build(include_drafts=True, out=PREVIEW)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    url = f'http://localhost:{PORT}/'
+    try:
+        srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    except OSError:
+        # already running (e.g. the shortcut was clicked twice): just show it
+        print(f'  Paigam-e-Quran is already running at {url}')
+        open_browser(url)
+        return
+    print('\n  پیغام قرآن — لکھنے کی میز')
+    print(f'  Paigam-e-Quran is running at {url}')
+    print('  اس کھڑکی کو کھلا رہنے دیں۔ بند کرنے سے ایپ بند ہو جائے گی۔ (Keep this window open.)\n')
+    if '--no-browser' not in sys.argv:
+        threading.Timer(1.0, lambda: open_browser(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

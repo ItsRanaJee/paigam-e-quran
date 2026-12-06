@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پرانے مضامین — پیغام قرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <h2>پرانے مضامین شامل کریں <span class="en">Import old articles from .txt, .docx or .md files</span></h2>
+  <div class="card">
+    <p class="help" style="margin-top:0">وہ فائلیں یا پورا فولڈر چنیں جن میں پرانے مضامین ہیں (Word یا Notepad کی فائلیں)۔ ہر مضمون الگ کیا جائے گا، متن لفظ بہ لفظ وہی رہے گا، اور آیت کا حوالہ پہچانا جائے گا۔ سب مضامین «جائزہ باقی» میں جائیں گے تاکہ آپ دیکھ کر منظور کریں۔</p>
+    <div class="row">
+      <label class="btn" style="margin:0">📄 فائلیں چنیں<input type="file" id="files" multiple accept=".txt,.docx,.md,.text" hidden></label>
+      <label class="btn" style="margin:0">📁 پورا فولڈر چنیں<input type="file" id="folder" webkitdirectory multiple hidden></label>
+    </div>
+    <p id="chosen" class="help"></p>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="useClaude" checked style="width:22px;height:22px"> جو مضامین معمول کے انداز میں نہ ہوں، انہیں الگ کرنے کے لیے Claude کی مدد لیں</label>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="go" disabled>شروع کریں</button></div>
+  </div>
+  <div class="card" id="prog" hidden>
+    <div class="row"><b id="ptitle">کام جاری ہے…</b><span id="pcount" class="help"></span></div>
+    <div class="progress" style="margin:10px 0"><i id="pbar"></i></div>
+    <div class="log" id="plog"></div>
+  </div>
+  <div id="result" hidden>
+    <h2>نتیجہ</h2>
+    <p class="help">✓ = خودبخود درست الگ ہوا &nbsp; ⚠ = براہِ کرم کھول کر دیکھیں</p>
+    <div class="row" style="margin-bottom:10px"><a class="btn blue" href="/">گھر پر «جائزہ باقی» دیکھیں</a><a class="btn" href="/topics.html">🏷️ اب موضوعات بنائیں</a></div>
+    <div class="list" id="rlist"></div>
+  </div>
+</div>
+<script src="/app.js"></script>
+<script>
+topBar();
+let picked = [];
+const OK = /\.(txt|docx|md|text)$/i;
+function choose(list) { picked = [...list].filter(f => OK.test(f.name)); $('#chosen').textContent = picked.length ? picked.length + ' فائلیں چنی گئیں: ' + picked.slice(0, 8).map(f => f.name).join('، ') + (picked.length > 8 ? '…' : '') : 'کوئی .txt / .docx فائل نہیں ملی'; $('#go').disabled = !picked.length; }
+$('#files').onchange = e => choose(e.target.files);
+$('#folder').onchange = e => choose(e.target.files);
+const b64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+$('#go').onclick = async () => {
+  $('#go').disabled = true; $('#prog').hidden = false; $('#result').hidden = true;
+  try {
+    const files = [];
+    for (const f of picked) files.push({ name: f.webkitRelativePath || f.name, data: await b64(f) });
+    const { job } = await api('/api/import', { files, use_claude: $('#useClaude').checked });
+    const j = await waitJob(job, j => {
+      $('#pbar').style.width = (100 * j.done / Math.max(1, j.total)) + '%';
+      $('#pcount').textContent = j.total ? `${j.done} / ${j.total}` : '';
+      $('#plog').textContent = j.log.join('\n'); $('#plog').scrollTop = 1e9;
+    });
+    $('#ptitle').textContent = '✓ مکمل';
+    const s = j.result.saved;
+    $('#rlist').innerHTML = s.map(a => `<div class="item"><span class="d" dir="ltr">${esc(a.date)}</span><span class="t">${a.method === 'raw' ? '⚠' : '✓'} ${esc(a.title || '(بغیر عنوان)')} ${a.note ? `<span class="help">${esc(a.note)}</span>` : ''}</span><span>${a.ref ? '<span class="pill ok">آیت پہچانی گئی</span>' : '<span class="pill warn">آیت نہیں پہچانی</span>'}</span><a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('') || '<p class="help">کوئی نیا مضمون نہیں ملا۔</p>';
+    $('#result').hidden = false;
+  } catch (x) { $('#ptitle').textContent = '✗ مسئلہ'; toast(x.message, 1); }
+  finally { $('#go').disabled = false; }
+};
+</script>
+</body>
+</html>

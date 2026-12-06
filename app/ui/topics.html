@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موضوعات — پیغام قرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <h2>موضوعات <span class="en">Topics are the sections of the book. Each article belongs to one (or two).</span></h2>
+  <div class="card">
+    <div class="row">
+      <button class="btn pri" id="suggest">✨ Claude سے موضوعات تجویز کروائیں</button>
+      <label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="onlyNew" checked style="width:22px;height:22px"> صرف وہ مضامین جن کا موضوع ابھی نہیں</label>
+    </div>
+    <div id="sprog" hidden style="margin-top:10px"><span class="busy"></span> <span id="slog">Claude تمام مضامین پڑھ رہا ہے…</span></div>
+  </div>
+
+  <div class="card">
+    <table id="ttable"><thead><tr><th>نام</th><th>مختصر تعارف</th><th dir="ltr">id</th><th>مضامین</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn small" id="addT">➕ نیا موضوع</button></div>
+  </div>
+
+  <h2>کون سا مضمون کس موضوع میں</h2>
+  <div class="card"><table id="atable"><thead><tr><th>تاریخ</th><th>مضمون</th><th>موضوع</th><th>دوسرا موضوع</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)">
+    <button class="btn pri" id="save">✓ محفوظ کریں</button><span class="help" id="dirty"></span>
+  </div>
+</div>
+<script src="/app.js"></script>
+<script>
+topBar();
+let topics = [], arts = [], assign = {};
+const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('t' + Date.now().toString(36));
+function renderTopics() {
+  const count = id => Object.values(assign).filter(v => v.includes(id)).length;
+  $('#ttable tbody').innerHTML = topics.map((t, i) => `<tr>
+    <td><input type="text" data-i="${i}" data-k="name" value="${esc(t.name)}"></td>
+    <td><input type="text" data-i="${i}" data-k="about" value="${esc(t.about || '')}"></td>
+    <td dir="ltr" class="help">${esc(t.id)}</td><td>${count(t.id)}</td>
+    <td><button class="btn small red" data-del="${i}">ہٹائیں</button></td></tr>`).join('');
+  $$('#ttable input').forEach(inp => inp.oninput = () => { topics[inp.dataset.i][inp.dataset.k] = inp.value; renderArts(); dirty(); });
+  $$('#ttable [data-del]').forEach(b => b.onclick = () => { const t = topics[b.dataset.del]; if (!confirm(`«${t.name}» ہٹا دیں؟`)) return; topics.splice(b.dataset.del, 1); Object.keys(assign).forEach(k => assign[k] = assign[k].filter(x => x !== t.id)); renderTopics(); renderArts(); dirty(); });
+}
+function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join(''); }
+function renderArts() {
+  $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}</td>
+    <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td><select data-a="${a.id}" data-n="1">${opts(v[1])}</select></td></tr>`; }).join('');
+  $$('#atable select').forEach(s => s.onchange = () => { const v = assign[s.dataset.a] = (assign[s.dataset.a] || []).slice(); v[+s.dataset.n] = s.value; assign[s.dataset.a] = [...new Set(v.filter(Boolean))]; renderTopics(); dirty(); });
+}
+const dirty = () => $('#dirty').textContent = 'تبدیلیاں ابھی محفوظ نہیں ہوئیں';
+$('#addT').onclick = () => { const name = prompt('موضوع کا نام (اردو میں):'); if (!name) return; const id = prompt('مختصر انگریزی id (مثلاً sabr):', '') || ''; topics.push({ id: slug(id), name, about: '' }); renderTopics(); renderArts(); dirty(); };
+$('#suggest').onclick = async () => {
+  $('#suggest').disabled = true; $('#sprog').hidden = false;
+  try {
+    const { job } = await api('/api/topics/suggest', { only_new: $('#onlyNew').checked });
+    const j = await waitJob(job, j => $('#slog').textContent = j.log.slice(-1)[0] || 'Claude تمام مضامین پڑھ رہا ہے…');
+    topics = j.result.topics;
+    Object.entries(j.result.assign).forEach(([k, v]) => assign[k] = v);
+    renderTopics(); renderArts(); dirty();
+    toast('تجاویز آ گئیں۔ نام درست کریں، پھر «محفوظ کریں» دبائیں۔');
+  } catch (x) { toast(x.message, 1); }
+  finally { $('#suggest').disabled = false; $('#sprog').hidden = true; }
+};
+$('#save').onclick = async () => {
+  try { await api('/api/topics/save', { topics, assign }); $('#dirty').textContent = ''; toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); }
+};
+(async () => {
+  [topics, arts] = await Promise.all([api('/api/topics'), api('/api/articles')]);
+  arts.forEach(a => assign[a.id] = a.topics || []);
+  renderTopics(); renderArts();
+})().catch(x => toast(x.message, 1));
+</script>
+</body>
+</html>

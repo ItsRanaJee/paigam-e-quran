@@ -1,0 +1,81 @@
+# Setting up Paigam-e-Quran on a Windows computer
+
+Time needed: about 20 minutes, once. You need: the computer, internet, the
+author's **Claude Pro or Max** sign-in, and a **GitHub** sign-in that may push to
+this repository.
+
+## Before the first setup (Rana, once, on GitHub)
+
+1. **Make the repository public** (the book is public, and GitHub Pages is free for
+   public repositories): repository → *Settings* → *General* → bottom of the page →
+   *Change visibility* → *Public*.
+2. **Turn on the website**: *Settings* → *Pages* → *Source*: **GitHub Actions**.
+   Then *Actions* → *Publish book* → *Run workflow*. After a minute or two the book
+   is at **https://itsranajee.github.io/paigam-e-quran/**.
+3. **GitHub sign-in for uncle** (pick one):
+   * Recommended: create a free GitHub account for him, then *Settings* →
+     *Collaborators* → *Add people* → his account. Every article then shows who
+     published it, and you can remove access any time.
+   * Or sign in with your own account on his computer the first time he publishes.
+
+## On his computer
+
+1. Open **PowerShell**: Start menu → type `PowerShell` → Enter.
+2. Paste this line and press Enter:
+
+   ```
+   irm https://raw.githubusercontent.com/ItsRanaJee/paigam-e-quran/main/setup-windows.ps1 | iex
+   ```
+
+   It installs Git, Python, Google Chrome and Claude Code (skipping what is already
+   installed), downloads the book into `Documents\Paigam-e-Quran`, and puts a
+   **Paigam-e-Quran** shortcut on the desktop.
+3. When asked, type his name and the email of his GitHub account.
+4. A Claude window opens: choose **Claude account with subscription**, sign in in the
+   browser, come back, type `/exit`, Enter.
+5. Double-click **Paigam-e-Quran** on the desktop. Chrome opens the writing desk.
+6. Press **🎙️ نیا مضمون لکھیں**, then the red mic. Chrome asks for the microphone:
+   click **Allow** (once).
+7. Press **🌐 انٹرنیٹ پر شائع کریں** once to test. Git opens a GitHub sign-in window:
+   sign in (once; Windows remembers it).
+
+## Convert all his old articles (once)
+
+1. Copy all old article files (`.txt`, `.docx`) into one folder, e.g.
+   `Documents\Old articles`.
+2. In the desk: **📂 پرانے مضامین شامل کریں** → **📁 پورا فولڈر چنیں** → choose the
+   folder → **شروع کریں**.
+   * Articles in his usual pattern are split on the computer itself, word for word,
+     and the verse is identified from the Quran text.
+   * Others are split by Claude, which may only cut, never rewrite: every piece is
+     checked against the original. If the check fails, the original is kept as it is
+     and the article is marked ⚠.
+   * Articles already in the book are skipped, so running it again is safe.
+3. All imported articles land in **جائزہ باقی** (awaiting review). Open a few,
+   check them, then on the home page choose *جائزہ باقی* → **سب منظور کریں**.
+4. **🏷️ موضوعات** → **✨ Claude سے موضوعات تجویز کروائیں**. Claude reads every article
+   and proposes topics. Rename, merge or move articles as he likes, then **محفوظ کریں**.
+5. **🌐 انٹرنیٹ پر شائع کریں**. A few minutes later the website shows the whole book.
+
+## Daily use (for Br. Jamal Ahmed)
+
+1. ڈیسک ٹاپ پر **Paigam-e-Quran** پر دو بار کلک کریں۔
+2. **🎙️ نیا مضمون لکھیں** → سرخ مائیک دبائیں اور بولیں۔ عربی آیت پڑھتے وقت «عربی» کا بٹن
+   دبا لیں، پھر واپس «اردو»۔ آیت کے ساتھ سورہ اور آیت نمبر ضرور بتائیں۔
+3. **✨ Claude سے مضمون بنوائیں** دبائیں اور ایک دو منٹ انتظار کریں۔
+4. مضمون پڑھیں، جہاں ضرورت ہو درست کریں۔ «آیات کی جانچ» میں ہر آیت قرآن کے متن سے
+   لگی ہے، دیکھ لیں کہ درست آیت ہے۔
+5. **👁️ کتاب میں دیکھیں** سے دیکھیں کہ کتاب میں کیسا لگے گا۔
+6. **✓ منظور کریں**، پھر گھر کے صفحے پر **🌐 انٹرنیٹ پر شائع کریں**۔
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| ✗ Claude نہیں ملا | Run the setup line again, or in PowerShell: `irm https://claude.ai/install.ps1 \| iex` |
+| "Claude میں لاگ اِن نہیں ہے" | PowerShell → `claude` → sign in → `/exit` |
+| Mic does nothing | Use Google Chrome (the shortcut opens it). Click the 🔒 in the address bar → Microphone → Allow. Voice typing needs internet. |
+| Publish fails with "sign in" | Sign in to GitHub in the window that opens; check he is a collaborator. |
+| The page does not open | Double-click the shortcut again; keep the black window open while working. |
+
+Updates: the desk downloads the latest app and articles every time it starts.

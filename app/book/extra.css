@@ -1,0 +1,33 @@
+/* ---- additions for the multi-page book (index, topics, search) ---- */
+:root{--te:light-dark(#0e7c86,#5fd0d9);--pl:light-dark(#7a3b8f,#cf97e3);--ol:light-dark(#5f6f12,#c3d465);--ma:light-dark(#8e2b1f,#ef8a7a);
+--tet:light-dark(#e0f4f5,#12303a);--plt:light-dark(#f2e7f6,#2e1a36);--olt:light-dark(#eef2dc,#262c12);--mat:light-dark(#f8e5e1,#36191a)}
+.c-te{--c:var(--te);--t:var(--tet)}.c-pl{--c:var(--pl);--t:var(--plt)}.c-ol{--c:var(--ol);--t:var(--olt)}.c-ma{--c:var(--ma);--t:var(--mat)}
+.bar .bt{color:var(--ink)}
+#theme{font-size:18px}
+.q{color:var(--c)}
+.vref{font-size:.62em;color:var(--mute);white-space:nowrap;margin-inline:.15em}
+.views{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 22px}
+.tab{font:inherit;font-size:19px;line-height:1.9;padding:4px 18px 0;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.search{flex:1;min-width:220px;font:inherit;font-size:19px;line-height:1.9;padding:4px 16px 0;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px}
+.search:focus{outline:3px solid var(--gold);outline-offset:1px}
+.tsec{margin:0 0 36px}
+.tsh{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--c);margin-bottom:14px;padding-bottom:2px}
+.tsh h2{margin:0;font-weight:400;font-size:32px;color:var(--c);line-height:1.9}
+.tsh span{color:var(--mute);font-size:17px}
+.tsh p{margin:0 auto 0 0;color:var(--mute);font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:2px;background:var(--paper);border:1px solid var(--line);border-inline-start:5px solid var(--c);border-radius:14px;padding:12px 16px 10px;color:var(--ink);text-decoration:none;line-height:1.8;transition:transform .15s, box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -16px rgb(0 0 0/.4)}
+.card b{font-weight:400;font-family:var(--qa);color:var(--c);font-size:20px;line-height:1.9}
+.card span{font-size:18px}
+.card small{font:13px/1.4 system-ui,sans-serif;color:var(--mute);display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.card small i{font-style:normal;font-family:var(--ur);font-size:14px;color:var(--c)}
+.month h3{font-weight:400;color:var(--gold);font-size:24px;margin:22px 0 10px}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+.toc .tth{display:block;font-size:22px;color:var(--c);padding:0 12px 6px;text-decoration:none}
+.toc .ti .tn{font-size:16px}
+.ftr{text-align:center;color:var(--mute);font-size:15px;line-height:1.9;padding:20px 0 0;border-top:1px solid var(--line);margin-top:30px}
+.ftr a{color:var(--mute)}
+.chips .chip{cursor:pointer}
+[hidden]{display:none!important}

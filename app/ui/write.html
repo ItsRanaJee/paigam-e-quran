@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نیا مضمون — پیغام قرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+
+<!-- STEP 1: speak -->
+<section class="card" id="step1">
+  <h2 style="margin-top:0">١۔ بولیں <span class="en">Step 1 — speak (Urdu, Arabic and English together is fine)</span></h2>
+  <div class="row"><label style="margin:0">تاریخ</label><input type="date" id="date" style="width:auto"></div>
+  <p class="help" style="margin:10px 0 4px">آپ کس زبان میں بول رہے ہیں؟ (درمیان میں بدل سکتے ہیں)</p>
+  <div class="langs" id="langs">
+    <button data-l="ur-PK" aria-pressed="true">اردو</button>
+    <button data-l="ar-SA" aria-pressed="false">عربی</button>
+    <button data-l="en-US" aria-pressed="false">English</button>
+  </div>
+  <div class="micwrap" style="margin:18px 0 6px">
+    <button class="mic" id="mic" aria-label="بولنا شروع کریں">🎙️</button>
+    <div><div class="miclab" id="miclab">مائیک دبا کر بولنا شروع کریں</div>
+      <div class="interim" id="interim"></div></div>
+  </div>
+  <p class="help" id="nosr" hidden>⚠ یہ براؤزر آواز سے لکھنے کی سہولت نہیں دیتا۔ براہِ کرم Google Chrome میں کھولیں۔ آپ نیچے لکھ کر یا چسپاں کر کے بھی کام کر سکتے ہیں۔</p>
+  <label for="transcript">جو آپ نے بولا (یہاں خود بھی لکھ یا درست کر سکتے ہیں)</label>
+  <textarea id="transcript" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
+  <p class="help">آیت پڑھیں اور سورہ اور آیت نمبر بھی بتا دیں، مثلاً «سورہ الاحزاب آیت چھپن»۔ آیت کا عربی متن خود بخود قرآن سے درست لگایا جائے گا۔</p>
+  <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><button class="btn small" id="clearT">صاف کریں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
+</section>
+
+<!-- STEP 2: review -->
+<section id="step2" hidden>
+  <div class="row" style="justify-content:space-between"><h2>٢۔ دیکھیں اور درست کریں <span class="en">Step 2 — review, correct, approve</span></h2>
+    <button class="btn small" id="more" hidden>🎙️ دوبارہ بولیں</button></div>
+  <div class="card vcheck warn" id="notes" hidden></div>
+  <div class="card">
+    <div class="row" style="gap:20px"><div><label>تاریخ</label><input type="date" id="f_date" style="width:auto"></div><div id="statusBox"></div></div>
+    <label for="f_title_ar">عربی سرخی <span class="en">Arabic heading: a verse reference like {{33:56/1-5}} or the Arabic text</span></label>
+    <input type="text" id="f_title_ar" class="ar" dir="rtl">
+    <div class="verse" id="p_title_ar" hidden></div>
+    <label for="f_title_ur">اردو سرخی</label>
+    <input type="text" id="f_title_ur">
+    <label for="f_hadith">قرآن و حدیث کی روشنی میں <span class="en">Opening hadith / quote (optional)</span></label>
+    <textarea id="f_hadith" style="min-height:90px"></textarea>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">آج کی آیت</h2>
+    <div class="row">
+      <div style="flex:2"><label>سورہ</label><select id="m_surah"></select></div>
+      <div style="flex:1"><label>آیت</label><input type="number" id="m_from" min="1"></div>
+      <div style="flex:1"><label>تا آیت (اختیاری)</label><input type="number" id="m_to" min="1"></div>
+    </div>
+    <label for="f_ayah_label">حوالہ جیسا لکھا جائے</label>
+    <input type="text" id="f_ayah_label">
+    <div class="verse" id="p_ayah"></div>
+    <p class="help" id="ownText" hidden>یہ آیت مصنف کے اپنے لکھے ہوئے متن کے ساتھ ہے۔ <button class="btn small" id="useQuran">قرآن کے متن سے بدلیں</button></p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">مضمون</h2>
+      <button class="btn small" id="insV">➕ آیت شامل کریں</button></div>
+    <div class="card" id="picker" hidden style="background:var(--bg)">
+      <div class="row">
+        <div style="flex:2"><label>سورہ</label><select id="v_surah"></select></div>
+        <div style="flex:1"><label>آیت</label><input type="number" id="v_from" min="1" value="1"></div>
+        <div style="flex:1"><label>تا آیت</label><input type="number" id="v_to" min="1"></div>
+      </div>
+      <div class="verse" id="v_prev"></div>
+      <label>یا آیت کے چند الفاظ لکھ کر تلاش کریں</label>
+      <div class="row"><input type="text" id="v_find" class="ar" style="flex:1"><button class="btn small" id="v_go">تلاش</button></div>
+      <div id="v_hits"></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri small" id="v_ins">جہاں کرسر ہے وہاں داخل کریں</button><button class="btn small" id="v_close">بند کریں</button></div>
+    </div>
+    <p class="help">ہر پیراگراف کے بیچ ایک خالی سطر چھوڑیں۔ ‎{{94:4}}‎ جیسی علامت کی جگہ کتاب میں آیت کا درست متن آئے گا۔</p>
+    <textarea id="f_body" style="min-height:420px"></textarea>
+    <h2>آیات کی جانچ <span class="en">Every verse is taken from the Quran text; check that the right verse was chosen</span></h2>
+    <div id="checks"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">موضوع</h2>
+    <div class="topicchips" id="topics"></div>
+    <p class="help"><a href="/topics.html">موضوعات کا صفحہ</a> پر نئے موضوع بنا سکتے ہیں۔</p>
+  </div>
+
+  <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)">
+    <button class="btn" id="saveDraft">💾 مسودہ محفوظ کریں</button>
+    <button class="btn blue" id="preview">👁️ کتاب میں دیکھیں</button>
+    <button class="btn pri" id="approve">✓ منظور کریں</button>
+    <span class="sp" style="flex:1"></span>
+    <button class="btn small red" id="del" hidden>حذف کریں</button>
+  </div>
+</section>
+</div>
+
+<script src="/app.js"></script>
+<script>
+topBar();
+const qs = new URLSearchParams(location.search);
+let art = { id: qs.get('id') || '', status: 'draft', topics: [], paragraphs: [] }, heard = {}, surahs = [];
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$('#date').value = today;
+
+// ---------- speech ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, lang = localStorage.getItem('pq-lang') || 'ur-PK';
+const setLang = l => { lang = l; localStorage.setItem('pq-lang', l); $$('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); if (listening) { rec.stop(); } };
+setLang(lang);
+$$('#langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+if (!SR) { $('#nosr').hidden = false; $('#mic').disabled = true; }
+function startRec() {
+  rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) { const t = $('#transcript'); t.value = (t.value && !/\s$/.test(t.value) ? t.value + ' ' : t.value) + r[0].transcript.trim(); t.scrollTop = t.scrollHeight; }
+      else interim += r[0].transcript;
+    }
+    $('#interim').textContent = interim;
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); toast('مائیک کی اجازت نہیں ملی۔ ایڈریس بار میں 🔒 پر کلک کر کے مائیک کی اجازت دیں۔', 1); }
+    else if (e.error === 'network') { stopListening(); toast('آواز پہچاننے کے لیے انٹرنیٹ ضروری ہے۔', 1); }
+  };
+  rec.onend = () => { $('#interim').textContent = ''; if (listening) { try { startRec(); } catch (x) { } } };
+  rec.start();
+}
+function stopListening() { listening = false; try { rec && rec.stop(); } catch (x) { } $('#mic').classList.remove('on'); $('#miclab').textContent = 'مائیک دبا کر بولنا شروع کریں'; }
+$('#mic').onclick = () => {
+  if (listening) return stopListening();
+  listening = true; $('#mic').classList.add('on'); $('#miclab').textContent = 'سن رہا ہوں… روکنے کے لیے دوبارہ دبائیں';
+  startRec();
+};
+$('#clearT').onclick = () => { if (!$('#transcript').value || confirm('لکھا ہوا متن مٹا دیں؟')) $('#transcript').value = ''; };
+// keep the transcript safe if the page is closed by mistake
+$('#transcript').value = localStorage.getItem('pq-transcript') || '';
+setInterval(() => localStorage.setItem('pq-transcript', $('#transcript').value), 2000);
+
+$('#compose').onclick = async () => {
+  const text = $('#transcript').value.trim();
+  if (text.length < 20) return toast('پہلے کچھ بولیں یا لکھیں۔', 1);
+  if (art.id && !confirm('موجودہ مضمون کی جگہ نیا متن آ جائے گا۔ جاری رکھیں؟')) return;
+  stopListening();
+  $('#compose').disabled = true; $('#cbusy').hidden = false;
+  try {
+    const r = await api('/api/compose', { text, date: $('#date').value });
+    const keepId = art.id;
+    art = r.article; art.id = keepId; heard = {};
+    (r.verses || []).forEach(v => { if (v.heard) heard[v.ref] = v.heard; });
+    fill(); renderChecks(r.verses);
+    $('#notes').hidden = !r.notes; $('#notes').innerHTML = r.notes ? '<b>Claude کا نوٹ:</b> ' + esc(r.notes) : '';
+    $('#step2').hidden = false; $('#step2').scrollIntoView({ behavior: 'smooth' });
+    toast('مضمون تیار ہے۔ براہِ کرم پڑھ کر دیکھ لیں۔');
+  } catch (x) { toast(x.message, 1); }
+  finally { $('#compose').disabled = false; $('#cbusy').hidden = true; }
+};
+
+// ---------- form ----------
+function fill() {
+  $('#f_date').value = art.date || today;
+  ['title_ar', 'title_ur', 'hadith', 'ayah_label'].forEach(k => $('#f_' + k).value = art[k] || '');
+  $('#f_body').value = (art.paragraphs || []).join('\n\n');
+  const m = (art.ayah_ref || '').match(/^(\d+):(\d+)(?:-(\d+))?/);
+  $('#m_surah').value = m ? m[1] : ''; $('#m_from').value = m ? m[2] : ''; $('#m_to').value = m && m[3] ? m[3] : '';
+  $('#statusBox').innerHTML = statusPill(art.status);
+  $('#del').hidden = !art.id;
+  $$('#topics input').forEach(i => i.checked = (art.topics || []).includes(i.value));
+  showTitle(); showAyah();
+}
+function collect() {
+  const s = $('#m_surah').value, f = $('#m_from').value, t = $('#m_to').value;
+  const ref = s && f ? `${s}:${f}` + (t && +t > +f ? `-${t}` : '') : '';
+  return Object.assign({}, art, {
+    date: $('#f_date').value, title_ar: $('#f_title_ar').value.trim(), title_ur: $('#f_title_ur').value.trim(),
+    hadith: $('#f_hadith').value.trim(), hadith_label: $('#f_hadith').value.trim() ? (art.hadith_label || 'قرآن و حدیث کی روشنی میں') : '',
+    ayah_label: $('#f_ayah_label').value.trim(), ayah_ref: ref,
+    paragraphs: $('#f_body').value.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean),
+    topics: $$('#topics input:checked').map(i => i.value),
+  });
+}
+async function showTitle() {
+  const v = $('#f_title_ar').value.trim(), m = v.match(/^\{\{\s*([\d:\/\-\s]+)\s*\}\}$/);
+  const box = $('#p_title_ar');
+  if (!m) { box.hidden = true; return; }
+  try { const r = await api('/api/verse?ref=' + encodeURIComponent(m[1])); box.textContent = r.text; box.hidden = false; }
+  catch (x) { box.textContent = '⚠ ' + x.message; box.hidden = false; }
+}
+async function showAyah() {
+  const a = collect();
+  $('#ownText').hidden = !art.ayah_text;
+  if (art.ayah_text) { $('#p_ayah').textContent = art.ayah_text; return; }
+  if (!a.ayah_ref) { $('#p_ayah').textContent = 'سورہ اور آیت منتخب کریں'; return; }
+  try { const r = await api('/api/verse?ref=' + a.ayah_ref); $('#p_ayah').textContent = r.text; if (!$('#f_ayah_label').value) $('#f_ayah_label').value = r.label; }
+  catch (x) { $('#p_ayah').textContent = '⚠ ' + x.message; }
+}
+['#m_surah', '#m_from', '#m_to'].forEach(s => $(s).addEventListener('change', () => {
+  if (art.ayah_text && !confirm('مصنف کا لکھا ہوا آیت کا متن ہٹا کر قرآن کا متن لگا دیں؟')) return fill();
+  art.ayah_text = ''; $('#f_ayah_label').value = ''; showAyah(); scheduleCheck();
+}));
+$('#useQuran').onclick = () => { art.ayah_text = ''; showAyah(); };
+$('#f_title_ar').addEventListener('input', () => { clearTimeout(window._tt); window._tt = setTimeout(showTitle, 500); });
+
+let ct;
+function scheduleCheck() { clearTimeout(ct); ct = setTimeout(async () => { try { const r = await api('/api/check', { article: collect(), heard }); renderChecks(r.verses); } catch (x) { } }, 700); }
+$('#f_body').addEventListener('input', scheduleCheck);
+function renderChecks(vs) {
+  vs = vs || [];
+  $('#checks').innerHTML = vs.length ? vs.map(v => {
+    if (!v.ok) return `<div class="vcheck warn">⚠ <b dir="ltr">{{${esc(v.ref)}}}</b> غلط حوالہ ہے — درست کریں</div>`;
+    const warn = v.score !== undefined && v.score < 0.6;
+    const alts = (v.alternatives || []).map(a => `<button class="btn small" data-from="${esc(v.ref)}" data-to="${esc(a.ref)}">${esc(a.label)}؟</button>`).join(' ');
+    return `<div class="vcheck ${warn ? 'warn' : ''}"><div class="row"><b>${esc(v.label)}</b><span class="help" dir="ltr">{{${esc(v.ref)}}}</span>
+      ${v.score !== undefined ? `<span class="pill ${warn ? 'warn' : 'ok'}">${warn ? '⚠ آپ کی پڑھی ہوئی آیت سے پوری طرح نہیں ملتی' : '✓ آپ کی پڑھی ہوئی آیت سے ملتی ہے'}</span>` : ''}</div>
+      <div class="verse">${esc(v.text)}</div>
+      ${v.heard ? `<div class="help">سنا گیا: ${esc(v.heard)}</div>` : ''}
+      ${alts ? `<div class="row">شاید یہ آیت تھی: ${alts}</div>` : ''}</div>`;
+  }).join('') : '<p class="help">اس مضمون میں کوئی آیت کی علامت نہیں۔</p>';
+  $$('#checks button[data-to]').forEach(b => b.onclick = () => {
+    const from = b.dataset.from, to = b.dataset.to;
+    $('#f_body').value = $('#f_body').value.split('{{' + from + '}}').join('{{' + to + '}}');
+    $('#f_title_ar').value = $('#f_title_ar').value.replace('{{' + from, '{{' + to);
+    heard[to] = heard[from]; showTitle(); scheduleCheck();
+  });
+}
+
+// ---------- verse picker ----------
+function fillSurahs(sel, blank) {
+  sel.innerHTML = (blank ? '<option value="">—</option>' : '') + surahs.map(s => `<option value="${s.n}">${s.n}. ${esc(s.name)}</option>`).join('');
+}
+async function pickPrev() {
+  const s = $('#v_surah').value, f = $('#v_from').value, t = $('#v_to').value;
+  try { const r = await api(`/api/verse?ref=${s}:${f}${t && +t > +f ? '-' + t : ''}`); $('#v_prev').textContent = r.text; } catch (x) { $('#v_prev').textContent = '⚠ ' + x.message; }
+}
+['#v_surah', '#v_from', '#v_to'].forEach(s => $(s).addEventListener('change', pickPrev));
+$('#insV').onclick = () => { $('#picker').hidden = false; pickPrev(); };
+$('#v_close').onclick = () => $('#picker').hidden = true;
+$('#v_go').onclick = async () => {
+  const r = await api('/api/find-verse?text=' + encodeURIComponent($('#v_find').value));
+  $('#v_hits').innerHTML = r.length ? r.map(h => `<button class="btn small" data-r="${h.ref}">${esc(h.label)}</button>`).join(' ') : '<p class="help">کچھ نہیں ملا</p>';
+  $$('#v_hits button').forEach(b => b.onclick = () => { const [s, a] = b.dataset.r.split(':'); $('#v_surah').value = s; $('#v_from').value = a; $('#v_to').value = ''; pickPrev(); });
+};
+$('#v_ins').onclick = () => {
+  const s = $('#v_surah').value, f = $('#v_from').value, t = $('#v_to').value;
+  const mk = `{{${s}:${f}${t && +t > +f ? '-' + t : ''}}}`;
+  const ta = $('#f_body'), p = ta.selectionStart ?? ta.value.length;
+  ta.value = ta.value.slice(0, p) + ' ' + mk + ' ' + ta.value.slice(p);
+  $('#picker').hidden = true; scheduleCheck(); toast('آیت شامل ہو گئی');
+};
+
+// ---------- save ----------
+async function save(status) {
+  const a = collect(); if (status) a.status = status;
+  if (!a.title_ur && !a.paragraphs.length) { toast('مضمون خالی ہے۔', 1); return null; }
+  const r = await api('/api/save', { article: a });
+  art = Object.assign(a, { id: r.id });
+  history.replaceState(null, '', '?id=' + r.id);
+  $('#statusBox').innerHTML = statusPill(art.status); $('#del').hidden = false;
+  localStorage.removeItem('pq-transcript');
+  return r.id;
+}
+$('#saveDraft').onclick = async () => { try { if (await save(art.status === 'published' ? 'published' : 'draft')) toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); } };
+$('#approve').onclick = async () => { try { if (await save('published')) toast('✓ منظور ہو گیا۔ «انٹرنیٹ پر شائع کریں» دبانے پر آن لائن کتاب میں آ جائے گا۔'); } catch (x) { toast(x.message, 1); } };
+$('#preview').onclick = async () => {
+  const w = window.open('about:blank');
+  try { const id = await save(); if (!id) return w.close(); await api('/api/preview', { drafts: true }); w.location = '/book/a/' + id + '.html'; }
+  catch (x) { w.close(); toast(x.message, 1); }
+};
+$('#del').onclick = async () => { if (!confirm('یہ مضمون ہمیشہ کے لیے حذف کر دیں؟')) return; await api('/api/delete', { id: art.id }); location = '/'; };
+$('#more').onclick = () => { $('#step1').hidden = false; $('#step1').scrollIntoView({ behavior: 'smooth' }); };
+
+// ---------- start ----------
+(async () => {
+  const [ss, tps] = await Promise.all([api('/api/surahs'), api('/api/topics')]);
+  surahs = ss; fillSurahs($('#m_surah'), true); fillSurahs($('#v_surah'));
+  $('#topics').innerHTML = tps.map(t => `<label><input type="checkbox" value="${esc(t.id)}">${esc(t.name)}</label>`).join('') || '<span class="help">ابھی کوئی موضوع نہیں</span>';
+  if (art.id) {
+    const r = await api('/api/article?id=' + art.id);
+    art = r.article; fill(); renderChecks(r.verses);
+    $('#step1').hidden = true; $('#step2').hidden = false; $('#more').hidden = false;
+    $('#date').value = art.date || today;
+  }
+})().catch(x => toast(x.message, 1));
+</script>
+</body>
+</html>

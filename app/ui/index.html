@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیغام قرآن — لکھنے کی میز</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="tiles">
+    <a class="tile" href="/write.html" style="--c:var(--ro)"><span class="ic">🎙️</span><b>نیا مضمون لکھیں</b><span class="en">Dictate a new article</span></a>
+    <a class="tile" href="/book/" target="_blank" id="bookTile" style="--c:var(--la)"><span class="ic">📖</span><b>کتاب دیکھیں</b><span class="en">Preview the book</span></a>
+    <button class="tile" id="publish" style="--c:var(--em)"><span class="ic">🌐</span><b>انٹرنیٹ پر شائع کریں</b><span class="en">Publish approved articles online</span></button>
+    <a class="tile" href="/import.html" style="--c:var(--sa)"><span class="ic">📂</span><b>پرانے مضامین شامل کریں</b><span class="en">Import old articles</span></a>
+    <a class="tile" href="/topics.html" style="--c:var(--gold)"><span class="ic">🏷️</span><b>موضوعات</b><span class="en">Organise by topic</span></a>
+  </div>
+
+  <div class="card" id="pubBox" hidden>
+    <div class="row"><b id="pubTitle">شائع ہو رہا ہے…</b></div>
+    <div class="progress" style="margin:10px 0"><i id="pubBar"></i></div>
+    <div class="log" id="pubLog"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <h2>مضامین</h2>
+  <div class="tabs" id="filters">
+    <button data-f="all" aria-pressed="true">سب</button>
+    <button data-f="review" aria-pressed="false">جائزہ باقی</button>
+    <button data-f="draft" aria-pressed="false">مسودے</button>
+    <button data-f="published" aria-pressed="false">شائع شدہ</button>
+  </div>
+  <div class="row" id="bulk" hidden style="margin-bottom:10px"><button class="btn small pri" id="approveAll">جائزہ والے سب منظور کریں</button><span class="help">صرف اس وقت جب آپ نے انہیں دیکھ لیا ہو</span></div>
+  <div class="list" id="list"><p class="help"><span class="busy"></span></p></div>
+</div>
+<script src="/app.js"></script>
+<script>
+topBar();
+let all = [], filter = 'all', topics = {};
+async function load() {
+  const [st, arts, tps] = await Promise.all([api('/api/status'), api('/api/articles'), api('/api/topics')]);
+  all = arts; topics = Object.fromEntries(tps.map(t => [t.id, t.name]));
+  const c = st.counts;
+  $('#status').innerHTML = `
+    <span class="pill ${st.claude.found ? 'ok' : 'bad'}">${st.claude.found ? '✓ Claude جڑا ہوا ہے' : '✗ Claude نہیں ملا — سیٹ اپ دیکھیں'}</span>
+    <span class="pill ${st.git_remote ? 'ok' : 'bad'}">${st.git_remote ? '✓ GitHub جڑا ہوا ہے' : '✗ GitHub نہیں جڑا'}</span>
+    <span class="pill ok">${c.published} شائع شدہ</span><span class="pill warn">${c.review} جائزہ باقی</span><span class="pill blue">${c.draft} مسودے</span>
+    ${st.site_url ? `<a class="pill" href="${esc(st.site_url)}" target="_blank">🌐 آن لائن کتاب</a>` : ''}`;
+  render();
+}
+function render() {
+  const rows = all.filter(a => filter === 'all' || a.status === filter);
+  $('#bulk').hidden = filter !== 'review' || !rows.length;
+  $('#list').innerHTML = rows.length ? rows.map(a => `
+    <div class="item"><span class="d" dir="ltr">${esc(a.date)}</span>
+      <span class="t">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
+      <span>${statusPill(a.status)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
+      <a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
+    : '<p class="help">یہاں کوئی مضمون نہیں۔</p>';
+}
+$$('#filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+$('#approveAll').onclick = async () => {
+  const ids = all.filter(a => a.status === 'review').map(a => a.id);
+  if (!confirm(ids.length + ' مضامین منظور کر دیں؟')) return;
+  const r = await api('/api/approve', { ids }); toast(r.approved + ' مضامین منظور ہو گئے'); load();
+};
+$('#bookTile').onclick = async e => { e.preventDefault(); const w = window.open('about:blank'); try { await api('/api/preview', { drafts: true }); w.location = '/book/'; } catch (x) { w.close(); toast(x.message, 1); } };
+$('#publish').onclick = async () => {
+  if (!confirm('منظور شدہ مضامین انٹرنیٹ پر شائع کر دیں؟')) return;
+  $('#pubBox').hidden = false; $('#pubTitle').textContent = 'شائع ہو رہا ہے…';
+  try {
+    const { job } = await api('/api/publish', {});
+    await waitJob(job, j => { $('#pubBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; $('#pubLog').textContent = j.log.join('\n'); });
+    $('#pubTitle').textContent = '✓ شائع ہو گیا';
+  } catch (x) { $('#pubTitle').textContent = '✗ شائع نہیں ہو سکا'; $('#pubLog').textContent += '\n' + x.message; }
+};
+load().catch(e => toast(e.message, 1));
+</script>
+</body>
+</html>
