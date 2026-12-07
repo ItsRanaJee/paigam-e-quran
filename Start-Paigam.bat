@@ -7,7 +7,7 @@ echo.
 echo   Paigam-e-Quran is starting...
 echo.
 rem get the latest articles first (harmless if offline)
-git pull --rebase --autostash -q 2>nul
+git pull --rebase --autostash>nul 2>&1
 where py >nul 2>nul
 if %errorlevel%==0 (
   py -3 app\server.py

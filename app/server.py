@@ -239,8 +239,20 @@ def job_translate(job, ids):
 
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        if '/api/job' not in (args[0] if args else ''):
+        # keep the console window quiet: only real problems are shown
+        try:
             sys.stderr.write('  ' + (fmt % args) + '\n')
+        except Exception:  # noqa: BLE001
+            pass
+
+    def log_error(self, fmt, *args):
+        if args and args[0] == 404:
+            return
+        self.log_message(fmt, *args)
+
+    def log_request(self, code='-', size='-'):
+        if isinstance(code, int) and code >= 400 and code != 404:
+            self.log_message('"%s" %s', self.requestline, code)
 
     def send_json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
@@ -262,6 +274,8 @@ class Handler(SimpleHTTPRequestHandler):
         else:
             base, rel = UI, p.lstrip('/')
         rel = rel or 'index.html'
+        if rel == 'favicon.ico':
+            base, rel = UI, 'favicon.svg'
         full = os.path.normpath(os.path.join(base, *[x for x in rel.split('/') if x not in ('', '..')]))
         if os.path.isdir(full):
             full = os.path.join(full, 'index.html')
@@ -286,7 +300,12 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == '/book' :
             self.send_response(302); self.send_header('Location', '/book/'); self.end_headers(); return
         if not u.path.startswith('/api/'):
-            return super().do_GET()
+            if not os.path.isfile(self.translate_path(self.path)):
+                return self.send_error(404)  # quietly, no traceback in the window
+            try:
+                return super().do_GET()
+            except (ConnectionError, OSError):
+                return  # the browser closed the page mid-way: nothing to do
         try:
             if u.path == '/api/status':
                 remote = ''
@@ -486,9 +505,10 @@ def main():
         print(f'  Paigam-e-Quran is already running at {url}')
         open_browser(url)
         return
-    print('\n  پیغام قرآن — لکھنے کی میز')
-    print(f'  Paigam-e-Quran is running at {url}')
-    print('  اس کھڑکی کو کھلا رہنے دیں۔ بند کرنے سے ایپ بند ہو جائے گی۔ (Keep this window open.)\n')
+    # English only: the Windows console font cannot show Urdu letters
+    print('\n  Paigam-e-Quran writing desk')
+    print(f'  Running at {url}')
+    print('  Keep this window open. Closing it stops the app.\n')
     if '--no-browser' not in sys.argv:
         threading.Timer(1.0, lambda: open_browser(url)).start()
     try:

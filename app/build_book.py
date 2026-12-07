@@ -172,6 +172,7 @@ HEAD = '''<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="preload" href="{r}fonts/jameel-noori-nastaleeq.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="{r}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{r}book.css">
 <script>try{{var t=localStorage.getItem('pq-theme');if(t)document.documentElement.dataset.theme=t;var p=localStorage.getItem('pq-paper');if(p)document.documentElement.dataset.paper=p;var z=localStorage.getItem('pq-zoom');if(z)document.documentElement.style.setProperty('--z',z)}}catch(e){{}}</script>
 </head>
@@ -236,6 +237,7 @@ def copy_assets(out, bk):
         for n in ('base.css', 'extra.css', 'en.css'):
             f.write(open(os.path.join(HERE, 'book', n), encoding='utf-8').read() + '\n')
     open(os.path.join(out, '.nojekyll'), 'w').close()
+    shutil.copy(os.path.join(HERE, 'ui', 'favicon.svg'), out)
     photo = bk.get('author_photo') or ''
     if photo and os.path.exists(os.path.join(store.CONTENT, photo)):
         name = 'author' + os.path.splitext(photo)[1].lower()
