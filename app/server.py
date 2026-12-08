@@ -330,6 +330,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({'article': a, 'verses': ai.verse_report(a), 'en': e, 'en_state': en_state(a, e)})
             if u.path == '/api/topics':
                 return self.send_json(store.topics())
+            if u.path == '/api/settings':
+                return self.send_json(claude.status())
             if u.path == '/api/share':
                 a = store.get(q.get('id', ''))
                 if not a:
@@ -359,6 +361,16 @@ class Handler(SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             b = self.body()
+            if u.path == '/api/settings':
+                key = b.get('api_key')
+                claude.save_settings(mode=b.get('mode'), api_key=key if key else None)
+                return self.send_json(claude.status())
+            if u.path == '/api/settings/test':
+                try:
+                    name = claude.test_api(b.get('api_key') or None)
+                    return self.send_json({'ok': True, 'model': name})
+                except claude.ClaudeError as ex:
+                    return self.send_json({'ok': False, 'error': str(ex)})
             if u.path == '/api/compose':
                 a, verses, notes = ai.compose(b.get('text', ''), b.get('date'))
                 return self.send_json({'article': a, 'verses': verses, 'notes': notes})

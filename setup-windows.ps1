@@ -34,7 +34,15 @@ if (-not (Have 'git'))  { Winget-Install 'Git.Git' 'Git' }
 if (-not ((Have 'py') -or (Have 'python'))) { Winget-Install 'Python.Python.3.12' 'Python' }
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
 if (-not $chrome) { Winget-Install 'Google.Chrome' 'Google Chrome (for voice typing)' }
-if (-not (Have 'claude')) {
+Refresh-Path
+Step 'How will this computer use Claude?'
+Write-Host '  1 = Claude subscription (Pro or Max account, sign in once)'
+Write-Host '  2 = Claude API key (from platform.claude.com, pay as you go)'
+$useApi = (Read-Host 'Type 1 or 2 and press Enter') -eq '2'
+Step 'Installing the Claude API library for Python'
+$py = if (Have 'py') { 'py' } else { 'python' }
+if ($py -eq 'py') { & py -3 -m pip install -q --disable-pip-version-check anthropic } else { & python -m pip install -q --disable-pip-version-check anthropic }
+if (-not $useApi -and -not (Have 'claude')) {
   Step 'Installing Claude Code'
   Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
   Refresh-Path
@@ -66,13 +74,19 @@ $lnk.WindowStyle = 7   # start minimised; the app opens in Chrome
 $lnk.IconLocation = "$env:SystemRoot\System32\imageres.dll,186"
 $lnk.Save()
 
-Step 'Sign in to Claude'
-Write-Host 'A Claude window will open now. Choose "Claude account" and sign in with the Pro/Max account.'
-Write-Host 'When you see the Claude prompt, type /exit and press Enter.'
-Read-Host 'Press Enter to continue'
-Push-Location $Target
-claude
-Pop-Location
+if ($useApi) {
+  Step 'Claude API key'
+  Write-Host 'Start the app, press the Settings button at the top, choose "Claude API key",'
+  Write-Host 'paste the key from platform.claude.com, press "Test the key", then "Save".'
+} else {
+  Step 'Sign in to Claude'
+  Write-Host 'A Claude window will open now. Choose "Claude account" and sign in with the Pro/Max account.'
+  Write-Host 'When you see the Claude prompt, type /exit and press Enter.'
+  Read-Host 'Press Enter to continue'
+  Push-Location $Target
+  claude
+  Pop-Location
+}
 
 Write-Host ''
 Write-Host 'All done. Double-click "Paigam-e-Quran" on the desktop to start.' -ForegroundColor Green

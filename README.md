@@ -23,7 +23,7 @@ app/
   book/                  the book's design (from the first edition) + font
   lib/quran.py           exact Quran text, verse lookup and checking
   lib/legacy.py          importer for old .txt / .docx articles
-  lib/ai.py, claude.py   Claude prompts, run through the Claude Code CLI
+  lib/ai.py, claude.py   Claude prompts; Claude Code CLI or the Claude API
   data/quran.json        Quran text (Indo-Pak script, King Fahd Complex) + surah names
 .github/workflows/pages.yml   builds and publishes the website
 Start-Paigam.bat         double-click to open the writing desk
@@ -64,9 +64,16 @@ importer only identifies the verse reference.
 
 ### Claude
 
-The desk calls `claude -p` (Claude Code) in the background, so it uses the
-author's own Claude Pro or Max sign-in. No API key. Set `PAIGAM_MODEL` (e.g.
-`opus`) to choose a model, `PAIGAM_CLAUDE` if `claude.exe` is somewhere unusual.
+Two ways, chosen on the desk's **⚙️ ترتیبات** (Settings) page:
+
+* **Subscription:** the desk calls `claude -p` (Claude Code) in the background, so it
+  uses the author's own Claude Pro or Max sign-in. Set `PAIGAM_MODEL` (e.g. `opus`) to
+  choose a model, `PAIGAM_CLAUDE` if `claude.exe` is somewhere unusual.
+* **API key:** the desk calls the Claude API (Claude Opus 5.5) through Anthropic's
+  Python library (`pip install anthropic`, done by `Start-Paigam.bat`) with a key from
+  platform.claude.com. The key is stored per computer in
+  `%APPDATA%\Paigam-e-Quran\settings.json` (or `~/.config/...`), never in the repository.
+  `PAIGAM_API_KEY` / `PAIGAM_API_MODEL` override it.
 
 ## Set up on a Windows computer
 

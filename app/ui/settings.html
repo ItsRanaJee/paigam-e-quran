@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترتیبات — پیغام قرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<style>
+.choice{display:flex;gap:14px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:14px 18px;margin:10px 0;cursor:pointer;color:var(--ink)}
+.choice:has(input:checked){border-color:var(--em);background:var(--emt)}
+.choice input{width:24px;height:24px;margin-top:8px;flex:none}
+.choice b{font-size:22px;display:block}
+#key{font-family:var(--ui);font-size:18px;line-height:1.6;padding:10px 12px;direction:ltr;text-align:left;width:100%;border-radius:12px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>ترتیبات <span class="en">Settings: how this app talks to Claude</span></h2>
+  <div class="card">
+    <p class="help" style="margin-top:0">Claude سے کام لینے کے دو طریقے ہیں۔ جو آپ کے پاس ہے وہ چنیں۔</p>
+    <label class="choice"><input type="radio" name="mode" value="subscription">
+      <span><b>Claude کی ماہانہ رکنیت (Pro / Max)</b><span class="help">کمپیوٹر پر Claude Code میں ایک بار لاگ اِن کیا جاتا ہے۔ کوئی key نہیں چاہیے۔</span><br><span id="cliState"></span></span></label>
+    <label class="choice"><input type="radio" name="mode" value="api">
+      <span><b>Claude API key</b><span class="help">جتنا استعمال، اتنا خرچ۔ platform.claude.com سے بنائی گئی key یہاں لگائیں۔</span><br><span id="apiState"></span></span></label>
+  </div>
+
+  <div class="card" id="apiCard" hidden>
+    <h3 style="margin-top:0">API key</h3>
+    <p class="help" style="margin-top:0" id="keyNow"></p>
+    <input type="password" id="key" placeholder="sk-ant-api03-…" autocomplete="off" spellcheck="false">
+    <p class="help">key صرف اسی کمپیوٹر پر محفوظ رہتی ہے، GitHub یا کتاب میں نہیں جاتی۔</p>
+    <div class="row"><button class="btn" id="test">🔌 key آزمائیں</button><span id="testRes"></span></div>
+  </div>
+
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="save">✓ محفوظ کریں</button></div>
+
+  <div class="card">
+    <h3 style="margin-top:0">API key کیسے بنائیں</h3>
+    <ol class="help" style="font-size:19px;line-height:2.2">
+      <li><a href="https://platform.claude.com" target="_blank">platform.claude.com</a> <span>کھولیں اور اکاؤنٹ بنائیں (ای میل سے)۔</span></li>
+      <li><span>بائیں طرف «Billing» میں کارڈ لگائیں اور تھوڑی رقم ڈالیں (مثلاً $5 یا $10)۔</span></li>
+      <li><span>«API keys» میں «Create key» دبائیں، نام لکھیں (مثلاً Paigam)، اور key کاپی کریں۔</span></li>
+      <li><span>یہاں اوپر key پیسٹ کریں، «key آزمائیں» دبائیں، پھر «محفوظ کریں»۔</span></li>
+    </ol>
+  </div>
+</div>
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+<script>
+topBar();
+let st = {};
+const mode = () => ($('input[name=mode]:checked') || {}).value;
+function show() {
+  $('#apiCard').hidden = mode() !== 'api';
+  $('#cliState').innerHTML = st.cli_found ? '<span class="pill ok">✓ Claude Code ملا</span>' : '<span class="pill warn">Claude Code نہیں ملا</span>';
+  $('#apiState').innerHTML = !st.sdk ? '<span class="pill warn">لائبریری انسٹال نہیں — ایپ دوبارہ کھولیں</span>'
+    : st.has_key ? '<span class="pill ok">✓ key لگی ہوئی ہے</span>' : '<span class="pill">ابھی key نہیں لگی</span>';
+  $('#keyNow').innerHTML = st.has_key ? `<span>لگی ہوئی key:</span> <b dir="ltr">${esc(st.key_hint)}</b> <span>(بدلنی ہو تو نئی key نیچے پیسٹ کریں)</span>` : '';
+}
+async function load() { st = await api('/api/settings'); $$('input[name=mode]').forEach(r => r.checked = r.value === st.mode); show(); }
+$$('input[name=mode]').forEach(r => r.onchange = show);
+$('#test').onclick = async () => {
+  $('#testRes').innerHTML = '<span class="busy"></span>';
+  try {
+    const r = await api('/api/settings/test', { api_key: $('#key').value.trim() });
+    $('#testRes').innerHTML = r.ok ? '<span class="pill ok">✓ key درست ہے</span>' : `<span class="pill bad">✗</span> <span class="help">${esc(r.error)}</span>`;
+  } catch (x) { $('#testRes').innerHTML = `<span class="help">${esc(x.message)}</span>`; }
+};
+$('#save').onclick = async () => {
+  const key = $('#key').value.trim();
+  if (mode() === 'api' && !key && !st.has_key) return toast('پہلے API key پیسٹ کریں۔', 1);
+  if (key && !/^sk-ant-/.test(key)) return toast('یہ Claude API key نہیں لگتی۔ وہ sk-ant- سے شروع ہوتی ہے۔', 1);
+  try { st = await api('/api/settings', { mode: mode(), api_key: key }); $('#key').value = ''; show(); toast('✓ محفوظ ہو گیا'); }
+  catch (x) { toast(x.message, 1); }
+};
+load().catch(x => toast(x.message, 1));
+</script>
+</body>
+</html>

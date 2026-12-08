@@ -48,7 +48,7 @@ async function load() {
   all = arts; topics = Object.fromEntries(tps.map(t => [t.id, tname(t)]));
   const c = st.counts;
   $('#status').innerHTML = `
-    <span class="pill ${st.claude.found ? 'ok' : 'bad'}">${st.claude.found ? '✓ Claude جڑا ہوا ہے' : '✗ Claude نہیں ملا — سیٹ اپ دیکھیں'}</span>
+    <a class="pill ${st.claude.found ? 'ok' : 'bad'}" href="/settings.html">${st.claude.found ? (st.claude.mode === 'api' ? '✓ Claude جڑا ہوا ہے (API key)' : '✓ Claude جڑا ہوا ہے (رکنیت)') : '✗ Claude نہیں جڑا — ترتیبات دیکھیں'}</a>
     <span class="pill ${st.git_remote ? 'ok' : 'bad'}">${st.git_remote ? '✓ GitHub جڑا ہوا ہے' : '✗ GitHub نہیں جڑا'}</span>
     <span class="pill ok">${c.published} شائع شدہ</span><span class="pill warn">${c.review} جائزہ باقی</span><span class="pill blue">${c.draft} مسودے</span>
     <span class="pill" dir="ltr">EN: ${st.en_counts.published} ✓ · ${st.en_counts.review + st.en_counts.outdated} ⚠ · ${st.en_counts.none} —</span>

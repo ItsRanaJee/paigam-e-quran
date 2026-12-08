@@ -1,8 +1,20 @@
 # Setting up Paigam-e-Quran on a Windows computer
 
 Time needed: about 20 minutes, once. You need: the computer, internet, the
-author's **Claude Pro or Max** sign-in, and a **GitHub** sign-in that may push to
+either the author's **Claude Pro or Max** sign-in or a **Claude API key**, and a **GitHub** sign-in that may push to
 this repository.
+
+## Getting a Claude API key (only for the API-key option)
+
+1. Open [platform.claude.com](https://platform.claude.com) and create an account with an
+   email address (this is separate from a claude.ai subscription).
+2. **Billing**: add a card and buy some credit (for example $10). Use is paid per article;
+   a typical article (write, check, translate) costs a few cents. You can set a monthly
+   spend limit there.
+3. **API keys** → **Create key** → name it `Paigam` → copy the key (`sk-ant-…`). It is shown
+   only once.
+4. In the app: **⚙️ ترتیبات** → **Claude API key** → paste → test → save. The key stays on
+   that computer only (`%APPDATA%\Paigam-e-Quran\settings.json`), never in GitHub.
 
 ## Before the first setup (Rana, once, on GitHub)
 
@@ -31,8 +43,14 @@ this repository.
    installed), downloads the book into `Documents\Paigam-e-Quran`, and puts a
    **Paigam-e-Quran** shortcut on the desktop.
 3. When asked, type his name and the email of his GitHub account.
-4. A Claude window opens: choose **Claude account with subscription**, sign in in the
-   browser, come back, type `/exit`, Enter.
+4. It asks how this computer uses Claude:
+   * **1 (subscription):** a Claude window opens: choose **Claude account with
+     subscription**, sign in in the browser, come back, type `/exit`, Enter.
+   * **2 (API key):** nothing more here. After step 5, press **⚙️ ترتیبات** (Settings)
+     at the top, choose **Claude API key**, paste the key, **key آزمائیں** (test), then
+     **محفوظ کریں** (save). See *Getting a Claude API key* below.
+
+   You can switch between the two at any time on the Settings page.
 5. Double-click **Paigam-e-Quran** on the desktop. Chrome opens the writing desk.
 6. Press **🎙️ نیا مضمون لکھیں**, then the red mic. Chrome asks for the microphone:
    click **Allow** (once).

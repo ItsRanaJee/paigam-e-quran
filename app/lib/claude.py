@@ -1,17 +1,78 @@
-"""Talk to Claude through the Claude Code command line, signed in with the
-author's own Claude account (Pro or Max). No API key is needed.
+"""Talk to Claude, in one of two ways (chosen on the app's Settings page):
 
-    claude -p --output-format json --tools "" < prompt
+1. "subscription": through the Claude Code command line, signed in with the
+   author's own Claude account (Pro or Max). No API key is needed.
+       claude -p --output-format json --tools "" < prompt
+   Set PAIGAM_CLAUDE to the full path of claude.exe if it is not on PATH.
 
-Set PAIGAM_CLAUDE to the full path of claude.exe if it is not on PATH.
+2. "api": through the Claude API with the author's own API key from
+   platform.claude.com, using Anthropic's Python library (pip install anthropic).
+
+The key is kept on this computer only, in the user's settings folder
+(%APPDATA%\\Paigam-e-Quran\\settings.json on Windows), never in the repository.
 """
-import json, os, re, shutil, subprocess, tempfile
+import json, os, re, shutil, subprocess, tempfile, threading
+
+API_MODEL = 'claude-opus-5-5'
+MODES = ('subscription', 'api')
 
 
 class ClaudeError(Exception):
     pass
 
 
+# --- settings (per computer, outside the repository) -----------------------------------------
+def settings_path():
+    base = os.environ.get('APPDATA') or os.path.join(os.path.expanduser('~'), '.config')
+    return os.path.join(base, 'Paigam-e-Quran', 'settings.json')
+
+
+_LOCK = threading.Lock()
+
+
+def settings():
+    try:
+        with open(settings_path(), encoding='utf-8') as f:
+            s = json.load(f)
+    except (OSError, ValueError):
+        s = {}
+    if s.get('mode') not in MODES:
+        s['mode'] = 'subscription'
+    return s
+
+
+def save_settings(mode=None, api_key=None):
+    with _LOCK:
+        s = settings()
+        if mode in MODES:
+            s['mode'] = mode
+        if api_key is not None:
+            s['api_key'] = api_key.strip()
+        p = settings_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump(s, f, indent=2)
+        try:
+            os.chmod(p, 0o600)
+        except OSError:
+            pass
+    return s
+
+
+def _key(s=None):
+    s = s or settings()
+    return os.environ.get('PAIGAM_API_KEY') or s.get('api_key') or ''
+
+
+def sdk_installed():
+    try:
+        import anthropic  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+# --- subscription mode: Claude Code ------------------------------------------------------------
 def find_cli():
     p = os.environ.get('PAIGAM_CLAUDE')
     if p and os.path.exists(p):
@@ -29,11 +90,10 @@ def find_cli():
     return None
 
 
-def ask(prompt, system=None, model=None, timeout=600):
-    """Send a prompt, return Claude's text answer."""
+def _ask_cli(prompt, system=None, model=None, timeout=600):
     cli = find_cli()
     if not cli:
-        raise ClaudeError('Claude Code نہیں ملا۔ سیٹ اپ گائیڈ کے مطابق Claude Code انسٹال کریں۔ (Claude Code not found)')
+        raise ClaudeError('Claude Code نہیں ملا۔ سیٹ اپ گائیڈ کے مطابق Claude Code انسٹال کریں، یا ترتیبات میں API key لگائیں۔ (Claude Code not found)')
     cmd = [cli, '-p', '--output-format', 'json', '--tools', '', '--no-session-persistence']
     if system:
         cmd += ['--system-prompt', system]
@@ -61,6 +121,76 @@ def ask(prompt, system=None, model=None, timeout=600):
     return j.get('result', '')
 
 
+# --- api mode: Claude API with the author's key --------------------------------------------------
+def _client(key):
+    try:
+        import anthropic
+    except ImportError:
+        raise ClaudeError('Claude API کی لائبریری انسٹال نہیں۔ ایپ بند کر کے ڈیسک ٹاپ والے آئیکن سے دوبارہ کھولیں، وہ خود انسٹال کر دے گا۔ '
+                          '(Python package "anthropic" is missing: run  py -m pip install anthropic)')
+    if not key:
+        raise ClaudeError('API key نہیں لگی۔ «ترتیبات» میں جا کر اپنی Claude API key لگائیں۔ (No API key)')
+    return anthropic, anthropic.Anthropic(api_key=key, timeout=900.0)
+
+
+def _api_error(anthropic, ex):
+    if isinstance(ex, anthropic.AuthenticationError):
+        return ClaudeError('API key درست نہیں۔ «ترتیبات» میں صحیح key لگائیں۔ (Invalid API key)')
+    if isinstance(ex, anthropic.PermissionDeniedError):
+        return ClaudeError('اس API key کو اجازت نہیں۔ (API key lacks permission)')
+    if isinstance(ex, anthropic.RateLimitError):
+        return ClaudeError('ابھی بہت زیادہ درخواستیں ہو گئیں۔ ایک دو منٹ بعد دوبارہ کوشش کریں۔ (Rate limited)')
+    if isinstance(ex, anthropic.BadRequestError):
+        m = getattr(ex, 'message', str(ex))
+        if re.search(r'credit|balance|billing', m, re.I):
+            return ClaudeError('Claude API اکاؤنٹ میں بیلنس ختم ہو گیا ہے۔ platform.claude.com پر Billing میں رقم ڈالیں۔ (' + m[:200] + ')')
+        return ClaudeError(f'Claude API: {m[:400]}')
+    if isinstance(ex, anthropic.APIStatusError):
+        return ClaudeError(f'Claude API میں مسئلہ ({ex.status_code})۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔')
+    if isinstance(ex, anthropic.APIConnectionError):
+        return ClaudeError('انٹرنیٹ سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔ (Network error)')
+    return ClaudeError(str(ex)[:400])
+
+
+def _ask_api(prompt, system=None, model=None):
+    anthropic, client = _client(_key())
+    kw = dict(model=model or os.environ.get('PAIGAM_API_MODEL') or API_MODEL, max_tokens=64000,
+              output_config={'effort': 'high'},
+              # if a request is ever declined by a safety check, retry it on the fallback model
+              betas=['server-side-fallback-2026-07-01'], fallbacks='default',
+              messages=[{'role': 'user', 'content': prompt}])
+    if system:
+        kw['system'] = system
+    try:
+        with client.beta.messages.stream(**kw) as stream:
+            msg = stream.get_final_message()
+    except anthropic.APIError as ex:
+        raise _api_error(anthropic, ex)
+    if msg.stop_reason == 'refusal':
+        raise ClaudeError('Claude نے یہ کام کرنے سے معذرت کی۔ متن تھوڑا بدل کر دوبارہ کوشش کریں۔ (refused)')
+    if msg.stop_reason == 'max_tokens':
+        raise ClaudeError('جواب بہت لمبا ہو گیا۔ متن کو دو حصوں میں کر کے دوبارہ کوشش کریں۔ (max_tokens)')
+    return ''.join(b.text for b in msg.content if b.type == 'text')
+
+
+def test_api(key=None):
+    """Check that a key works, without spending tokens."""
+    anthropic, client = _client(key if key is not None else _key())
+    try:
+        m = client.models.retrieve(API_MODEL)
+    except anthropic.APIError as ex:
+        raise _api_error(anthropic, ex)
+    return getattr(m, 'display_name', API_MODEL)
+
+
+# --- public -----------------------------------------------------------------------------------------
+def ask(prompt, system=None, model=None, timeout=600):
+    """Send a prompt, return Claude's text answer."""
+    if settings()['mode'] == 'api':
+        return _ask_api(prompt, system=system, model=model)
+    return _ask_cli(prompt, system=system, model=model, timeout=timeout)
+
+
 def ask_json(prompt, system=None, **kw):
     """Ask for a JSON answer and parse it (tolerates ```json fences)."""
     txt = ask(prompt, system=system, **kw)
@@ -77,5 +207,11 @@ def ask_json(prompt, system=None, **kw):
 
 
 def status():
+    s = settings()
     cli = find_cli()
-    return {'found': bool(cli), 'path': cli}
+    key = _key(s)
+    sdk = sdk_installed()
+    found = bool(key) and sdk if s['mode'] == 'api' else bool(cli)
+    return {'mode': s['mode'], 'found': found, 'path': cli, 'cli_found': bool(cli),
+            'has_key': bool(key), 'key_hint': ('…' + key[-4:]) if len(key) > 8 else '',
+            'sdk': sdk, 'model': API_MODEL}
