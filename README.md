@@ -27,7 +27,7 @@ app/
   data/quran.json        Quran text (Indo-Pak script, King Fahd Complex) + surah names
 .github/workflows/pages.yml   builds and publishes the website
 Start-Paigam.bat         double-click to open the writing desk
-Install-Paigam.bat       one-click installer (from Releases), runs setup-windows.ps1
+Install-Paigam.bat       one-click installer, runs setup-windows.ps1
 setup-windows.ps1        one-time setup on a Windows computer (no winget needed)
 ```
 

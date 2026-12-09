@@ -1,8 +1,8 @@
 # Paigam-e-Quran - one-time setup on a Windows 10/11 computer.
 #
 # Easiest: download Install-Paigam.bat from
-#   https://github.com/ItsRanaJee/paigam-e-quran/releases/latest
-# and double-click it. Or open PowerShell and paste:
+#   https://github.com/ItsRanaJee/paigam-e-quran/blob/main/Install-Paigam.bat
+# ("Download raw file") and double-click it. Or open PowerShell and paste:
 #   irm https://raw.githubusercontent.com/ItsRanaJee/paigam-e-quran/main/setup-windows.ps1 | iex
 #
 # It downloads and installs (for this Windows user only, no administrator needed)

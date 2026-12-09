@@ -35,8 +35,8 @@ this repository.
 Nothing needs to be installed first: the installer downloads Python, Git and Google
 Chrome itself (only for his Windows user, skipping what is already there).
 
-1. Open **https://github.com/ItsRanaJee/paigam-e-quran/releases/latest** and click
-   **Install-Paigam.bat** to download it.
+1. Open **https://github.com/ItsRanaJee/paigam-e-quran/blob/main/Install-Paigam.bat**
+   and click the **Download raw file** button (the ⤓ arrow at the top right of the file).
 2. Open the Downloads folder and double-click **Install-Paigam.bat**.
    * If a blue box says *"Windows protected your PC"*: click **More info** → **Run anyway**.
    * If Windows asks *"Do you want to allow this app to make changes?"* (for Git), click **Yes**.
