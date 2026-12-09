@@ -32,25 +32,31 @@ this repository.
 
 ## On his computer
 
-1. Open **PowerShell**: Start menu → type `PowerShell` → Enter.
-2. Paste this line and press Enter:
+Nothing needs to be installed first: the installer downloads Python, Git and Google
+Chrome itself (only for his Windows user, skipping what is already there).
 
-   ```
-   irm https://raw.githubusercontent.com/ItsRanaJee/paigam-e-quran/main/setup-windows.ps1 | iex
-   ```
+1. Open **https://github.com/ItsRanaJee/paigam-e-quran/releases/latest** and click
+   **Install-Paigam.bat** to download it.
+2. Open the Downloads folder and double-click **Install-Paigam.bat**.
+   * If a blue box says *"Windows protected your PC"*: click **More info** → **Run anyway**.
+   * If Windows asks *"Do you want to allow this app to make changes?"* (for Git), click **Yes**.
 
-   It installs Git, Python, Google Chrome and Claude Code (skipping what is already
-   installed), downloads the book into `Documents\Paigam-e-Quran`, and puts a
-   **Paigam-e-Quran** shortcut on the desktop.
-3. When asked, type his name and the email of his GitHub account.
-4. It asks how this computer uses Claude:
-   * **1 (subscription):** a Claude window opens: choose **Claude account with
-     subscription**, sign in in the browser, come back, type `/exit`, Enter.
-   * **2 (API key):** nothing more here. After step 5, press **⚙️ ترتیبات** (Settings)
+   A black window shows each step. Keep it open (10 to 20 minutes). It installs
+   Python, Git, Google Chrome and the Claude library, downloads the book into
+   `Documents\Paigam-e-Quran`, and puts a **Paigam-e-Quran** shortcut on the desktop.
+   It is safe to run again if something went wrong (for example the internet dropped).
+
+   (Instead of the .bat file you can open PowerShell and paste
+   `irm https://raw.githubusercontent.com/ItsRanaJee/paigam-e-quran/main/setup-windows.ps1 | iex`.)
+3. It asks how this computer uses Claude:
+   * **1 (API key):** nothing more here. After step 5, press **⚙️ ترتیبات** (Settings)
      at the top, choose **Claude API key**, paste the key, **key آزمائیں** (test), then
-     **محفوظ کریں** (save). See *Getting a Claude API key* below.
+     **محفوظ کریں** (save). See *Getting a Claude API key* above.
+   * **2 (subscription):** at the end a Claude window opens: choose **Claude account with
+     subscription**, sign in in the browser, come back, type `/exit`, Enter.
 
    You can switch between the two at any time on the Settings page.
+4. When asked, type his name and the email of his GitHub account.
 5. Double-click **Paigam-e-Quran** on the desktop. Chrome opens the writing desk.
 6. Press **🎙️ نیا مضمون لکھیں**, then the red mic. Chrome asks for the microphone:
    click **Allow** (once).
