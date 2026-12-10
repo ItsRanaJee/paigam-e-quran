@@ -10,7 +10,7 @@ from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import ai, claude, legacy, quran, store  # noqa: E402
+from lib import ai, claude, filetext, legacy, quran, store  # noqa: E402
 import build_book  # noqa: E402
 
 PORT = int(os.environ.get('PAIGAM_PORT', '8765'))
@@ -468,6 +468,14 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({'ok': False, 'error': str(ex)})
             if u.path == '/api/update':
                 return self.send_json({'job': start_job('update', job_update)['id']})
+            if u.path == '/api/read-file':
+                try:
+                    text, warn = filetext.read_any(b.get('name', ''), base64.b64decode(b.get('data', '')))
+                except filetext.FileError as ex:
+                    return self.send_json({'error': str(ex)}, 400)
+                if not text.strip():
+                    return self.send_json({'error': 'اس فائل میں کوئی متن نہیں ملا۔ (No text found)'}, 400)
+                return self.send_json({'text': text, 'warning': warn})
             if u.path == '/api/asis':
                 a = as_is(b.get('text', ''), b.get('date'))
                 return self.send_json({'article': a, 'verses': ai.verse_report(a)})

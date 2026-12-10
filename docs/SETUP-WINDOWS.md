@@ -72,6 +72,11 @@ Chrome itself (only for his Windows user, skipping what is already there).
   finished. Paste it in the box and press the button: Claude does not touch it, and it
   goes online word for word. (**👁️ پہلے دیکھ لوں** shows it first without publishing.)
   The English version is still made by Claude afterwards, separately.
+* **📄 فائل سے مضمون لیں** (new article page): pick a Word (.docx), Notepad (.txt), .rtf,
+  .odt or PDF file; its text appears in the box, then use any of the buttons below it.
+  Word, text, rtf and odt files come through exactly. Urdu inside a PDF is often stored
+  in display order, so PDF text can come out reversed: the app warns, and the Word file
+  is the better choice. Old `.doc` files: open in Word → Save As → `.docx`.
 * **⚙️ ترتیبات** (Settings): choose subscription or API key, and which Claude model.
   The model in use is shown on the home page (🤖) and under the Claude button.
 

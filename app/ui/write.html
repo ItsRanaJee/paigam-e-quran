@@ -28,6 +28,11 @@
   <p class="help" id="nosr" hidden>⚠ یہ براؤزر آواز سے لکھنے کی سہولت نہیں دیتا۔ براہِ کرم Google Chrome میں کھولیں۔ آپ نیچے لکھ کر یا چسپاں کر کے بھی کام کر سکتے ہیں۔</p>
   <label for="transcript">جو آپ نے بولا (یہاں خود بھی لکھ، درست یا چسپاں کر سکتے ہیں)</label>
   <textarea id="transcript" dir="rtl" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
+  <div class="row" style="margin-top:6px">
+    <label class="btn small" style="margin:0">📄 فائل سے مضمون لیں<input type="file" id="artFile" accept=".txt,.md,.text,.docx,.odt,.rtf,.pdf,.doc" hidden></label>
+    <span class="help">Word (.docx)، Notepad (.txt)، PDF، .rtf یا .odt فائل چنیں — اس کا متن اوپر آ جائے گا۔</span>
+  </div>
+  <div class="vcheck warn" id="fileWarn" hidden></div>
   <p class="help">آیت پڑھیں اور سورہ اور آیت نمبر بھی بتا دیں، مثلاً «سورہ الاحزاب آیت چھپن»۔ آیت کا عربی متن خود بخود قرآن سے درست لگایا جائے گا۔</p>
   <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><button class="btn small" id="clearT">صاف کریں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
   <p class="help" id="modelLine"></p>
@@ -185,6 +190,23 @@ $('#compose').onclick = async () => {
     toast('مضمون تیار ہے۔ براہِ کرم پڑھ کر دیکھ لیں۔');
   } catch (x) { toast(x.message, 1); }
   finally { $('#compose').disabled = false; $('#cbusy').hidden = true; }
+};
+
+// ---------- read an article from a file ----------
+$('#artFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if ($('#transcript').value.trim() && !confirm('اوپر لکھے متن کی جگہ فائل کا متن آ جائے گا۔ جاری رکھیں؟')) return;
+  $('#fileWarn').hidden = true;
+  try {
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    toast('فائل پڑھی جا رہی ہے…');
+    const r = await api('/api/read-file', { name: f.name, data });
+    $('#transcript').value = r.text;
+    if (r.warning) { $('#fileWarn').textContent = '⚠ ' + r.warning; $('#fileWarn').hidden = false; }
+    toast('✓ «' + f.name + '» کا متن آ گیا۔ اب نیچے والا بٹن چنیں۔');
+    $('#transcript').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (x) { toast(x.message, 1); }
 };
 
 // ---------- finished article, published exactly as written ----------

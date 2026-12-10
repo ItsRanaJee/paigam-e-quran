@@ -95,7 +95,7 @@ Write-Host '  2 = Claude subscription (Pro or Max account, sign in once)'
 $useApi = (Read-Host 'Type 1 or 2 and press Enter') -ne '2'
 
 Step 'Installing the Claude API library for Python'
-& $Py @PyPre -m pip install -q --disable-pip-version-check --upgrade anthropic
+& $Py @PyPre -m pip install -q --disable-pip-version-check --upgrade anthropic pypdf
 if ($LASTEXITCODE -ne 0) { Write-Host '    (could not install it now; the app tries again when it starts)' -ForegroundColor Yellow }
 
 if (-not $useApi -and -not (Have 'claude')) {

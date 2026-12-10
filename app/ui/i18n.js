@@ -4,6 +4,8 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  '📄 فائل سے مضمون لیں': '📄 Take the article from a file', 'Word (.docx)، Notepad (.txt)، PDF، .rtf یا .odt فائل چنیں — اس کا متن اوپر آ جائے گا۔': 'Choose a Word (.docx), Notepad (.txt), PDF, .rtf or .odt file — its text appears above.',
+  'اوپر لکھے متن کی جگہ فائل کا متن آ جائے گا۔ جاری رکھیں؟': 'The text from the file will replace the text above. Continue?', 'فائل پڑھی جا رہی ہے…': 'Reading the file…',
   '🔄 ایپ اپ ڈیٹ ہو رہی ہے': '🔄 Updating the app', 'ایپ اپ ڈیٹ کریں': 'Update the app', 'نئی سہولتیں آئی ہیں — یہاں دبائیں': 'New features are ready — press here',
   'براہِ کرم انتظار کریں۔ کالی کھڑکی بند نہ کریں۔': 'Please wait. Do not close the black window.', 'ٹھیک ہے': 'OK',
   'مضمون پہلے سے مکمل لکھا ہوا ہے؟': 'Is the article already finished?',
@@ -141,6 +143,7 @@ const EN = {
 };
 // texts that carry numbers or names
 const EN_PATTERNS = [
+  [/^✓ «(.+)» کا متن آ گیا۔ اب نیچے والا بٹن چنیں۔$/, '✓ The text of “$1” is in. Now choose one of the buttons below.'],
   [/^(\d+) مضامین منظور کر دیں؟$/, '$1 articles: approve them all?'],
   [/^(\d+) مضامین منظور ہو گئے$/, '$1 articles approved'],
   [/^(\d+) انگریزی ترجمے منظور کر دیں؟$/, 'Approve $1 English translations?'],
