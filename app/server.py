@@ -19,6 +19,7 @@ PREVIEW = os.path.join(store.ROOT, '.preview')
 JOBS = {}
 LOCK = threading.Lock()
 BUILD_LOCK = threading.Lock()
+BOOT = uuid.uuid4().hex[:8]   # changes on every start, so the page can tell the app restarted
 
 
 # --- background jobs (import, topic suggestions, publish) ------------------------------------------
@@ -128,6 +129,97 @@ def job_publish(job, message):
     job['done'] = 4
     job['log'].append('✓ GitHub پر بھیج دیا۔ چند منٹ میں ویب سائٹ پر نظر آئے گا۔')
     return {'pushed': True}
+
+
+# --- update the app from GitHub -------------------------------------------------------------------
+def job_update(job):
+    job['total'] = 3
+    if not os.path.isdir(os.path.join(store.ROOT, '.git')):
+        raise RuntimeError('یہ ایپ GitHub سے نہیں لی گئی، اس لیے خود اپ ڈیٹ نہیں ہو سکتی۔')
+    before = git('rev-parse', 'HEAD')
+    job['log'].append('• GitHub سے نئی چیزیں لا رہا ہے…')
+    git('pull', '--rebase', '--autostash')
+    after = git('rev-parse', 'HEAD')
+    job['done'] = 1
+    if before == after:
+        job['log'].append('✓ ایپ پہلے سے تازہ ہے، کوئی نئی چیز نہیں۔')
+        job['done'] = 3
+        return {'changed': False, 'restart': False}
+    news = [l for l in git('log', '--format=%s', f'{before}..{after}', '--', 'app', '*.bat', '*.ps1').splitlines() if l.strip()]
+    job['log'].append(f'✓ نئی تبدیلیاں آ گئیں ({len(news)})')
+    for l in news[:8]:
+        job['log'].append('   – ' + l)
+    if not claude.sdk_installed():
+        job['log'].append('• Claude کی لائبریری انسٹال ہو رہی ہے…')
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'anthropic'],
+                       capture_output=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    job['done'] = 2
+    restart = bool(news)
+    if restart:
+        job['log'].append('• ایپ دوبارہ شروع ہو رہی ہے…')
+        threading.Timer(1.5, restart_app).start()
+    else:
+        job['log'].append('✓ صرف مضامین نئے تھے، دوبارہ شروع کرنے کی ضرورت نہیں۔')
+        refresh_preview()
+    job['done'] = 3
+    return {'changed': True, 'restart': restart}
+
+
+def restart_app():
+    """Start again with the new code. Start-Paigam.bat restarts us on exit code 3."""
+    try:
+        SERVER['srv'].server_close()
+    except Exception:  # noqa: BLE001
+        pass
+    if os.environ.get('PAIGAM_LAUNCHER') == 'bat':
+        os._exit(3)
+    args = [a for a in sys.argv if a != '--no-browser'] + ['--no-browser']
+    subprocess.Popen([sys.executable] + args, cwd=os.getcwd())
+    os._exit(0)
+
+
+SERVER = {}
+
+
+def update_check():
+    """How many new versions are waiting on GitHub (0 if none or offline)."""
+    if not os.path.isdir(os.path.join(store.ROOT, '.git')):
+        return 0
+    try:
+        git('fetch', '-q')
+        return int(git('rev-list', '--count', 'HEAD..@{u}', '--', 'app', '*.bat', '*.ps1') or 0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+# --- articles pasted complete: no Claude, kept exactly as written --------------------------------------
+def as_is(text, date):
+    text = (text or '').replace('\r\n', '\n').strip()
+    if not text:
+        raise RuntimeError('پہلے مضمون یہاں چسپاں کریں۔')
+    a = legacy.parse_standard(text)
+    if not a:
+        lines = [l.strip() for l in text.split('\n') if l.strip()]
+        d = legacy.parse_date(lines[1]) if len(lines) > 1 else None
+        a = {'date': '', 'title_ar': '', 'title_ur': '', 'hadith_label': '', 'hadith': '',
+             'ayah_ref': '', 'ayah_label': '', 'ayah_text': '', 'paragraphs': lines}
+        if d:   # first line = title, second = date (his usual start)
+            a['date'] = d
+            a['title_ar'], a['title_ur'] = script_lead_ar(lines[0])
+            a['paragraphs'] = lines[2:]
+        elif lines and len(lines[0]) < 160 and len(lines) > 1:
+            a['title_ar'], a['title_ur'] = script_lead_ar(lines[0])
+            a['paragraphs'] = lines[1:]
+    a['date'] = a.get('date') or date or time.strftime('%Y-%m-%d')
+    a['topics'] = []
+    a['status'] = 'draft'
+    a['source'] = 'as-written'   # the book shows it exactly, without splitting paragraphs
+    return a
+
+
+def script_lead_ar(line):
+    from lib import script
+    return script.lead_ar(line)
 
 
 # --- sharing (WhatsApp) -------------------------------------------------------------------------------
@@ -319,7 +411,7 @@ class Handler(SimpleHTTPRequestHandler):
                                                   for s in ('published', 'review', 'draft')},
                                        'en_counts': {s: sum(1 for a in arts if en_state(a) == s)
                                                      for s in ('none', 'review', 'outdated', 'published')},
-                                       'site_url': site_url(remote)})
+                                       'site_url': site_url(remote), 'boot': BOOT})
             if u.path == '/api/articles':
                 return self.send_json([summary(a) for a in reversed(store.all_articles())])
             if u.path == '/api/article':
@@ -332,6 +424,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(store.topics())
             if u.path == '/api/settings':
                 return self.send_json(claude.status())
+            if u.path == '/api/update/check':
+                return self.send_json({'behind': update_check()})
             if u.path == '/api/share':
                 a = store.get(q.get('id', ''))
                 if not a:
@@ -363,7 +457,8 @@ class Handler(SimpleHTTPRequestHandler):
             b = self.body()
             if u.path == '/api/settings':
                 key = b.get('api_key')
-                claude.save_settings(mode=b.get('mode'), api_key=key if key else None)
+                claude.save_settings(mode=b.get('mode'), api_key=key if key else None,
+                                     api_model=b.get('api_model'), cli_model=b.get('cli_model'))
                 return self.send_json(claude.status())
             if u.path == '/api/settings/test':
                 try:
@@ -371,6 +466,11 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({'ok': True, 'model': name})
                 except claude.ClaudeError as ex:
                     return self.send_json({'ok': False, 'error': str(ex)})
+            if u.path == '/api/update':
+                return self.send_json({'job': start_job('update', job_update)['id']})
+            if u.path == '/api/asis':
+                a = as_is(b.get('text', ''), b.get('date'))
+                return self.send_json({'article': a, 'verses': ai.verse_report(a)})
             if u.path == '/api/compose':
                 a, verses, notes = ai.compose(b.get('text', ''), b.get('date'))
                 return self.send_json({'article': a, 'verses': verses, 'notes': notes})
@@ -392,7 +492,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if carry:
                         store.save_en(aid, carry)
                 job = None
-                if a.get('status') == 'published' and en_state(a) in ('none', 'outdated') and claude.find_cli():
+                if a.get('status') == 'published' and en_state(a) in ('none', 'outdated') and claude.status()['found']:
                     job = start_job('translate', job_translate, [aid])['id']  # English waits for review
                 refresh_preview()
                 return self.send_json({'id': aid, 'translate_job': job})
@@ -512,6 +612,7 @@ def main():
     url = f'http://localhost:{PORT}/'
     try:
         srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+        SERVER['srv'] = srv
     except OSError:
         # already running (e.g. the shortcut was clicked twice): just show it
         print(f'  Paigam-e-Quran is already running at {url}')

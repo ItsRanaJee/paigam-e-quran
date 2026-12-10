@@ -33,6 +33,12 @@
     <div class="row"><button class="btn" id="test">🔌 key آزمائیں</button><span id="testRes"></span></div>
   </div>
 
+  <div class="card">
+    <h3 style="margin-top:0">کون سا Claude ماڈل؟ <span class="en">Model</span></h3>
+    <p class="help" style="margin-top:0"><span>ابھی استعمال ہو رہا ہے:</span> <b dir="ltr" id="modelNow"></b></p>
+    <div id="models"></div>
+  </div>
+
   <div class="row" style="margin-top:10px"><button class="btn pri" id="save">✓ محفوظ کریں</button></div>
 
   <div class="card">
@@ -51,14 +57,23 @@
 topBar();
 let st = {};
 const mode = () => ($('input[name=mode]:checked') || {}).value;
+let picked = { api: '', subscription: '' };
+function showModels() {
+  const isApi = mode() === 'api', list = isApi ? st.api_models : st.cli_models, cur = isApi ? picked.api : picked.subscription;
+  $('#models').innerHTML = list.map(m => `<label class="choice"><input type="radio" name="model" value="${esc(m.id)}" ${m.id === cur ? 'checked' : ''}>
+    <span><b dir="ltr" style="text-align:start">${esc(m.name)}</b><span class="help">${esc(m.note)}</span></span></label>`).join('');
+  $$('input[name=model]').forEach(r => r.onchange = () => { picked[isApi ? 'api' : 'subscription'] = r.value; });
+  $('#modelNow').textContent = st.model_name || '';
+}
 function show() {
   $('#apiCard').hidden = mode() !== 'api';
+  showModels();
   $('#cliState').innerHTML = st.cli_found ? '<span class="pill ok">✓ Claude Code ملا</span>' : '<span class="pill warn">Claude Code نہیں ملا</span>';
   $('#apiState').innerHTML = !st.sdk ? '<span class="pill warn">لائبریری انسٹال نہیں — ایپ دوبارہ کھولیں</span>'
     : st.has_key ? '<span class="pill ok">✓ key لگی ہوئی ہے</span>' : '<span class="pill">ابھی key نہیں لگی</span>';
   $('#keyNow').innerHTML = st.has_key ? `<span>لگی ہوئی key:</span> <b dir="ltr">${esc(st.key_hint)}</b> <span>(بدلنی ہو تو نئی key نیچے پیسٹ کریں)</span>` : '';
 }
-async function load() { st = await api('/api/settings'); $$('input[name=mode]').forEach(r => r.checked = r.value === st.mode); show(); }
+async function load() { st = await api('/api/settings'); picked = { api: st.api_model, subscription: st.cli_model }; $$('input[name=mode]').forEach(r => r.checked = r.value === st.mode); show(); }
 $$('input[name=mode]').forEach(r => r.onchange = show);
 $('#test').onclick = async () => {
   $('#testRes').innerHTML = '<span class="busy"></span>';
@@ -71,7 +86,7 @@ $('#save').onclick = async () => {
   const key = $('#key').value.trim();
   if (mode() === 'api' && !key && !st.has_key) return toast('پہلے API key پیسٹ کریں۔', 1);
   if (key && !/^sk-ant-/.test(key)) return toast('یہ Claude API key نہیں لگتی۔ وہ sk-ant- سے شروع ہوتی ہے۔', 1);
-  try { st = await api('/api/settings', { mode: mode(), api_key: key }); $('#key').value = ''; show(); toast('✓ محفوظ ہو گیا'); }
+  try { st = await api('/api/settings', { mode: mode(), api_key: key, api_model: picked.api, cli_model: picked.subscription }); $('#key').value = ''; show(); toast('✓ محفوظ ہو گیا'); }
   catch (x) { toast(x.message, 1); }
 };
 load().catch(x => toast(x.message, 1));

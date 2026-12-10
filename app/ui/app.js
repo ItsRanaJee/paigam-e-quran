@@ -86,3 +86,37 @@ async function openShare(id) {
   };
   document.body.appendChild(m);
 }
+
+// ---------- update the app from GitHub ----------
+async function updateApp() {
+  $$('.shareModal').forEach(m => m.parentNode.removeChild(m));
+  const m = document.createElement('div');
+  m.className = 'shareModal';
+  m.innerHTML = `<div class="sheet"><h2 style="margin-top:0">🔄 ایپ اپ ڈیٹ ہو رہی ہے</h2>
+    <p class="help">براہِ کرم انتظار کریں۔ کالی کھڑکی بند نہ کریں۔</p>
+    <div class="progress" style="margin:10px 0"><i id="upBar"></i></div><div class="log" id="upLog"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="upClose" hidden>ٹھیک ہے</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.parentNode && m.parentNode.removeChild(m);
+  $('#upClose').onclick = close;
+  let boot = '';
+  try { boot = (await api('/api/status')).boot; } catch (e) { }
+  try {
+    const { job } = await api('/api/update', {});
+    const j = await waitJob(job, j => { $('#upBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; $('#upLog').textContent = j.log.join('\n'); });
+    if (!j.result.restart) { $('#upClose').hidden = false; return; }
+  } catch (x) {
+    // the app may already be restarting (the connection drops): carry on below
+    if (!/رابطہ/.test(x.message)) { $('#upLog').textContent += '\n✗ ' + x.message; $('#upClose').hidden = false; return; }
+  }
+  $('#upLog').textContent += '\n• نئی ایپ شروع ہو رہی ہے…';
+  for (let i = 0; i < 90; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    try {
+      const st = await (await fetch('/api/status', { cache: 'no-store' })).json();
+      if (st.boot && st.boot !== boot) { $('#upLog').textContent += '\n✓ مکمل!'; setTimeout(() => location.reload(), 800); return; }
+    } catch (e) { }
+  }
+  $('#upLog').textContent += '\n⚠ ایپ دوبارہ شروع نہیں ہوئی۔ کالی کھڑکی بند کر کے ڈیسک ٹاپ والے آئیکن سے دوبارہ کھولیں۔';
+  $('#upClose').hidden = false;
+}

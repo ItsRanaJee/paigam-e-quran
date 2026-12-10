@@ -340,7 +340,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
             meaning = ''
             body_src = []
             hadith_txt = a.get('hadith', '')
-            body = ''.join(f'<p>{inline(ch)}</p>' for p in a.get('paragraphs', []) for ch in chunks(p))
+            body = ''.join(f'<p>{inline(ch)}</p>' for p in a.get('paragraphs', []) for ch in (chunks(p) if a.get('source') != 'as-written' else [p]))
             draft = '' if a.get('status') == 'published' else f'<p class="empty">{t["draft"]}</p>'
         prev = f'<a class="nv" href="{sib[i - 1]["id"]}.html">{t["prev"]}</a>' if i > 0 else f'<a class="nv" href="../index.html">{t["to_toc_prev"]}</a>'
         nxt = f'<a class="nv" href="{sib[i + 1]["id"]}.html">{t["next"]}</a>' if i + 1 < len(sib) else f'<a class="nv" href="../index.html">{t["to_toc_next"]}</a>'

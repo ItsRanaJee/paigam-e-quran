@@ -63,6 +63,18 @@ Chrome itself (only for his Windows user, skipping what is already there).
 7. Press **🌐 انٹرنیٹ پر شائع کریں** once to test. Git opens a GitHub sign-in window:
    sign in (once; Windows remembers it).
 
+## Everyday buttons
+
+* **🔄 ایپ اپ ڈیٹ کریں** (home page): gets the newest version of the app from GitHub
+  and restarts it by itself. The tile glows when something new is waiting. No Git
+  commands needed.
+* **📤 بغیر تبدیلی کے شائع کریں** (new article page): for an article that is already
+  finished. Paste it in the box and press the button: Claude does not touch it, and it
+  goes online word for word. (**👁️ پہلے دیکھ لوں** shows it first without publishing.)
+  The English version is still made by Claude afterwards, separately.
+* **⚙️ ترتیبات** (Settings): choose subscription or API key, and which Claude model.
+  The model in use is shown on the home page (🤖) and under the Claude button.
+
 ## Convert all his old articles (once)
 
 1. Copy all old article files (`.txt`, `.docx`) into one folder, e.g.

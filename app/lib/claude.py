@@ -13,8 +13,43 @@ The key is kept on this computer only, in the user's settings folder
 """
 import json, os, re, shutil, subprocess, tempfile, threading
 
-API_MODEL = 'claude-opus-5-5'
+API_MODEL = 'claude-opus-5-5'   # default
 MODES = ('subscription', 'api')
+# (id, name, Urdu note) - what the Settings page offers
+API_MODELS = [
+    ('claude-opus-5-5', 'Claude Opus 5.5', 'بہترین توازن — تجویز کردہ'),
+    ('claude-fable-5-2', 'Claude Fable 5.2', 'سب سے زیادہ قابل، تقریباً دگنا خرچ'),
+    ('claude-sonnet-5-5', 'Claude Sonnet 5.5', 'تیز اور آدھے خرچ میں'),
+    ('claude-haiku-5-5', 'Claude Haiku 5.5', 'سب سے سستا، اردو میں کمزور'),
+]
+CLI_MODELS = [
+    ('', 'Claude Code default', 'جو آپ کی رکنیت میں طے ہے'),
+    ('opus', 'Claude Opus', 'بہترین'),
+    ('sonnet', 'Claude Sonnet', 'تیز'),
+    ('haiku', 'Claude Haiku', 'سب سے تیز، کمزور'),
+]
+NO_FALLBACK = ('claude-haiku-5-5',)   # server-side refusal fallback is not offered for these
+LAST = {'model': ''}                   # the model that answered last (shown in the app)
+
+
+def _remember(model_id):
+    """Keep the model that answered, so the app can show it after a restart too."""
+    if model_id and model_id != LAST['model']:
+        LAST['model'] = model_id
+        try:
+            save_settings(last_model=model_id)
+        except OSError:
+            pass
+
+
+def pretty(model_id):
+    for i, n, _ in API_MODELS:
+        if model_id == i:
+            return n
+    m = re.match(r'claude-([a-z]+)-(\d+)(?:-(\d))?', model_id or '')
+    if m:
+        return f"Claude {m.group(1).title()} {m.group(2)}{'.' + m.group(3) if m.group(3) else ''}"
+    return model_id or ''
 
 
 class ClaudeError(Exception):
@@ -41,11 +76,23 @@ def settings():
     return s
 
 
-def save_settings(mode=None, api_key=None):
+def save_settings(mode=None, api_key=None, api_model=None, cli_model=None, last_model=None):
     with _LOCK:
         s = settings()
         if mode in MODES:
+            if s.get('mode') != mode:
+                s.pop('last_model', None)
+                LAST['model'] = ''
             s['mode'] = mode
+        if api_model in [m[0] for m in API_MODELS]:
+            s['api_model'] = api_model
+        if cli_model in [m[0] for m in CLI_MODELS]:
+            if s.get('cli_model') != cli_model:
+                s.pop('last_model', None)
+                LAST['model'] = ''
+            s['cli_model'] = cli_model
+        if last_model:
+            s['last_model'] = last_model
         if api_key is not None:
             s['api_key'] = api_key.strip()
         p = settings_path()
@@ -97,8 +144,9 @@ def _ask_cli(prompt, system=None, model=None, timeout=600):
     cmd = [cli, '-p', '--output-format', 'json', '--tools', '', '--no-session-persistence']
     if system:
         cmd += ['--system-prompt', system]
-    if model or os.environ.get('PAIGAM_MODEL'):
-        cmd += ['--model', model or os.environ['PAIGAM_MODEL']]
+    model = model or os.environ.get('PAIGAM_MODEL') or settings().get('cli_model')
+    if model:
+        cmd += ['--model', model]
     # run in an empty folder so Claude has nothing to touch
     with tempfile.TemporaryDirectory() as tmp:
         try:
@@ -118,6 +166,9 @@ def _ask_cli(prompt, system=None, model=None, timeout=600):
         if re.search(r'log ?in|auth|credential|401', str(msg), re.I):
             msg = 'Claude میں لاگ اِن نہیں ہے۔ ایک بار "claude" کھول کر لاگ اِن کریں۔ (' + str(msg)[:200] + ')'
         raise ClaudeError(str(msg)[:600])
+    used = list((j.get('modelUsage') or {}).keys())
+    if used:
+        _remember(max(used, key=lambda k: (j['modelUsage'][k] or {}).get('outputTokens', 0)))
     return j.get('result', '')
 
 
@@ -154,11 +205,12 @@ def _api_error(anthropic, ex):
 
 def _ask_api(prompt, system=None, model=None):
     anthropic, client = _client(_key())
-    kw = dict(model=model or os.environ.get('PAIGAM_API_MODEL') or API_MODEL, max_tokens=64000,
-              output_config={'effort': 'high'},
-              # if a request is ever declined by a safety check, retry it on the fallback model
-              betas=['server-side-fallback-2026-07-01'], fallbacks='default',
+    model = model or os.environ.get('PAIGAM_API_MODEL') or settings().get('api_model') or API_MODEL
+    kw = dict(model=model, max_tokens=64000, output_config={'effort': 'high'},
               messages=[{'role': 'user', 'content': prompt}])
+    if model not in NO_FALLBACK:
+        # if a request is ever declined by a safety check, retry it on the fallback model
+        kw.update(betas=['server-side-fallback-2026-07-01'], fallbacks='default')
     if system:
         kw['system'] = system
     try:
@@ -166,6 +218,7 @@ def _ask_api(prompt, system=None, model=None):
             msg = stream.get_final_message()
     except anthropic.APIError as ex:
         raise _api_error(anthropic, ex)
+    _remember(msg.model or model)
     if msg.stop_reason == 'refusal':
         raise ClaudeError('Claude نے یہ کام کرنے سے معذرت کی۔ متن تھوڑا بدل کر دوبارہ کوشش کریں۔ (refused)')
     if msg.stop_reason == 'max_tokens':
@@ -177,7 +230,7 @@ def test_api(key=None):
     """Check that a key works, without spending tokens."""
     anthropic, client = _client(key if key is not None else _key())
     try:
-        m = client.models.retrieve(API_MODEL)
+        m = client.models.retrieve(settings().get('api_model') or API_MODEL)
     except anthropic.APIError as ex:
         raise _api_error(anthropic, ex)
     return getattr(m, 'display_name', API_MODEL)
@@ -212,6 +265,16 @@ def status():
     key = _key(s)
     sdk = sdk_installed()
     found = bool(key) and sdk if s['mode'] == 'api' else bool(cli)
+    api_model = s.get('api_model') or API_MODEL
+    cli_model = s.get('cli_model') or ''
+    if s['mode'] == 'api':
+        model_name = pretty(api_model)
+    else:
+        last = LAST['model'] or s.get('last_model', '')
+        model_name = pretty(last) if last else dict((i, n) for i, n, _ in CLI_MODELS)[cli_model]
     return {'mode': s['mode'], 'found': found, 'path': cli, 'cli_found': bool(cli),
             'has_key': bool(key), 'key_hint': ('…' + key[-4:]) if len(key) > 8 else '',
-            'sdk': sdk, 'model': API_MODEL}
+            'sdk': sdk, 'api_model': api_model, 'cli_model': cli_model, 'model_name': model_name,
+            'last_model': pretty(LAST['model'] or s.get('last_model', '')),
+            'api_models': [{'id': i, 'name': n, 'note': t} for i, n, t in API_MODELS],
+            'cli_models': [{'id': i, 'name': n, 'note': t} for i, n, t in CLI_MODELS]}

@@ -26,11 +26,23 @@
       <div class="interim" id="interim"></div></div>
   </div>
   <p class="help" id="nosr" hidden>⚠ یہ براؤزر آواز سے لکھنے کی سہولت نہیں دیتا۔ براہِ کرم Google Chrome میں کھولیں۔ آپ نیچے لکھ کر یا چسپاں کر کے بھی کام کر سکتے ہیں۔</p>
-  <label for="transcript">جو آپ نے بولا (یہاں خود بھی لکھ یا درست کر سکتے ہیں)</label>
+  <label for="transcript">جو آپ نے بولا (یہاں خود بھی لکھ، درست یا چسپاں کر سکتے ہیں)</label>
   <textarea id="transcript" dir="rtl" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
   <p class="help">آیت پڑھیں اور سورہ اور آیت نمبر بھی بتا دیں، مثلاً «سورہ الاحزاب آیت چھپن»۔ آیت کا عربی متن خود بخود قرآن سے درست لگایا جائے گا۔</p>
   <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><button class="btn small" id="clearT">صاف کریں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
+  <p class="help" id="modelLine"></p>
+  <div class="asis">
+    <b>مضمون پہلے سے مکمل لکھا ہوا ہے؟</b>
+    <p class="help" style="margin:4px 0 10px">Word یا کسی اور جگہ سے پورا مضمون اوپر چسپاں کریں اور یہ بٹن دبائیں۔ Claude اس میں کوئی تبدیلی نہیں کرے گا: ایک ایک لفظ ویسا ہی انٹرنیٹ پر شائع ہو گا جیسا آپ نے لکھا۔</p>
+    <div class="row"><button class="btn wa" id="asisPub">📤 بغیر تبدیلی کے شائع کریں</button><button class="btn" id="asisCheck">👁️ پہلے دیکھ لوں</button></div>
+  </div>
 </section>
+<div class="card" id="asisBox" hidden>
+  <div class="row"><b id="asisTitle">شائع ہو رہا ہے…</b></div>
+  <div class="progress" style="margin:10px 0"><i id="asisBar"></i></div>
+  <div class="log" id="asisLog"></div>
+  <div class="row" style="margin-top:10px"><button class="btn wa" id="asisShare" hidden>WhatsApp پر بھیجیں</button></div>
+</div>
 
 <!-- STEP 2: review -->
 <section id="step2" hidden>
@@ -174,6 +186,46 @@ $('#compose').onclick = async () => {
   } catch (x) { toast(x.message, 1); }
   finally { $('#compose').disabled = false; $('#cbusy').hidden = true; }
 };
+
+// ---------- finished article, published exactly as written ----------
+async function loadAsIs() {
+  const text = $('#transcript').value.trim();
+  if (text.length < 20) { toast('پہلے مضمون اوپر والے خانے میں چسپاں کریں۔', 1); return false; }
+  if (art.id && !confirm('موجودہ مضمون کی جگہ یہ متن آ جائے گا۔ جاری رکھیں؟')) return false;
+  const r = await api('/api/asis', { text, date: $('#date').value });
+  const keepId = art.id;
+  art = r.article; art.id = keepId; heard = {};
+  fill(); renderChecks(r.verses); $('#notes').hidden = true;
+  return true;
+}
+$('#asisCheck').onclick = async () => {
+  try { if (await loadAsIs()) { $('#step2').hidden = false; $('#step2').scrollIntoView({ behavior: 'smooth' }); toast('متن بالکل ویسا ہی ہے جیسا آپ نے لکھا۔ دیکھ کر «منظور کریں» دبائیں۔'); } }
+  catch (x) { toast(x.message, 1); }
+};
+$('#asisPub').onclick = async () => {
+  if (!confirm('یہ مضمون بالکل ایسے ہی، بغیر کسی تبدیلی کے، انٹرنیٹ پر شائع ہو جائے گا۔ جاری رکھیں؟')) return;
+  const box = $('#asisBox'), log = m => { $('#asisLog').textContent += m + '\n'; };
+  try {
+    if (!(await loadAsIs())) return;
+    box.hidden = false; $('#asisLog').textContent = ''; $('#asisShare').hidden = true;
+    $('#asisTitle').textContent = 'شائع ہو رہا ہے…'; box.scrollIntoView({ behavior: 'smooth' });
+    if (!(await save('published'))) return;
+    log('✓ مضمون محفوظ ہو گیا');
+    const pub = async msg => { const { job } = await api('/api/publish', { message: msg }); return waitJob(job, j => { $('#asisBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; }); };
+    await pub('مضمون: ' + (art.title_ur || art.date));
+    log('✓ انٹرنیٹ پر بھیج دیا۔ چند منٹ میں کتاب میں نظر آئے گا۔');
+    $('#asisTitle').textContent = '✓ شائع ہو گیا'; $('#asisShare').hidden = false; $('#step1').hidden = true; $('#more').hidden = false;
+    $('#step2').hidden = false;
+    if (lastSave.translate_job) {
+      log('• انگریزی ترجمہ تیار ہو رہا ہے (اردو متن پر اس کا کوئی اثر نہیں)…');
+      const j = await waitJob(lastSave.translate_job);
+      if ((j.log.slice(-1)[0] || '').startsWith('✗')) log('⚠ انگریزی ترجمہ نہیں ہو سکا، بعد میں کر لیں۔');
+      else { await pub('انگریزی ترجمہ: ' + (art.title_ur || art.date)); log('✓ انگریزی ترجمہ بھی شائع ہو گیا'); loadEn(); }
+    }
+  } catch (x) { $('#asisTitle').textContent = '✗ شائع نہیں ہو سکا'; log(x.message); }
+};
+$('#asisShare').onclick = () => openShare(art.id);
+api('/api/settings').then(s => { $('#modelLine').textContent = 'Claude: ' + s.model_name; }).catch(() => { });
 
 // ---------- form ----------
 function fill() {
