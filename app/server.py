@@ -304,7 +304,10 @@ def translate_one(aid):
         return None
     e = ai.translate(a)
     notes = e.pop('_notes', '')
-    if store.book().get('auto_publish_english') and not notes:
+    missing = e.pop('_missing', False)
+    # Claude nearly always adds a remark, so a remark alone must not hold the English back.
+    # Only a translation that lost a Quran verse waits for review.
+    if store.book().get('auto_publish_english') and not missing:
         e['status'] = 'published'
     with LOCK:
         store.save_en(aid, e)

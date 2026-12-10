@@ -185,4 +185,4 @@ def translate(a):
         notes = (notes + ' ' if notes else '') + 'Verse markers missing in translation: ' + ', '.join(missing)
     return {'title': (j.get('title') or '').strip(), 'hadith': (j.get('hadith') or '').strip(),
             'paragraphs': out, 'status': 'review', 'translated_by': 'claude',
-            'urdu_hash': store.urdu_hash(a), '_notes': notes}
+            'urdu_hash': store.urdu_hash(a), '_notes': notes, '_missing': bool(missing)}
