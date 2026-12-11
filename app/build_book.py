@@ -350,7 +350,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
         ayah_html = (f'<figure class="ayah"><span class="ref">{E(label)}</span><blockquote class="ar" dir="rtl">{ayah}</blockquote>{meaning}</figure>'
                      if ayah else '')
         tchips = ' '.join(f'<a class="chip c-{colour[x]}" href="../index.html#t-{x}">{E(tname[x])}</a>' for x in topics_of(a))
-        alt = f'../../{"" if en else "en/"}a/{a["id"]}.html' if a['id'] in other_ids else f'../{alt_root}index.html'
+        alt = (f'../../a/{a["id"]}.html' if en else f'../en/a/{a["id"]}.html') if a['id'] in other_ids else f'../{alt_root}index.html'
         page = head(f'{title_of(a)} — {book}', (' '.join(body_src) if en else plain_text(a))[:160],
                     '../' + r, '../index.html', alt,
                     f'<button id="tocbtn" aria-expanded="false" aria-controls="toc">{t["contents"]}</button>')
