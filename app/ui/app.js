@@ -87,6 +87,52 @@ async function openShare(id) {
   document.body.appendChild(m);
 }
 
+// ---------- one click: share today's article (its online page) on WhatsApp ----------
+async function shareToday() {
+  // open the window now, while the click still counts, so the browser does not block it
+  const w = window.open('', '_blank');
+  const say = (msg) => { try { w.document.body.innerHTML = `<p dir="rtl" style="font:22px sans-serif;margin:40px;text-align:center">${msg}</p>`; } catch (e) { } };
+  say('⏳ آج کا مضمون تیار ہو رہا ہے…');
+  $$('.shareModal').forEach(m => m.parentNode.removeChild(m));
+  const m = document.createElement('div');
+  m.className = 'shareModal';
+  m.innerHTML = `<div class="sheet"><h2 style="margin-top:0">📤 آج کا مضمون WhatsApp پر</h2>
+    <p id="stMsg">تیار ہو رہا ہے…</p><div class="progress" style="margin:10px 0"><i id="stBar" style="width:10%"></i></div>
+    <div class="row"><button class="btn small" id="stClose">بند کریں</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.parentNode && m.parentNode.removeChild(m);
+  const shut = () => { try { w.close(); } catch (e) { } };
+  $('#stClose').onclick = () => { close(); shut(); };
+  const step = (msg, pct) => { $('#stMsg').textContent = msg; $('#stBar').style.width = pct + '%'; say('⏳ ' + msg); };
+  const fail = (msg) => { $('#stMsg').textContent = '✗ ' + msg; $('#stBar').style.width = '0'; shut(); };
+  try {
+    const s = await api('/api/share/today');
+    if (s.error) return fail(s.error);
+    if (!s.live || !s.url) return fail('GitHub کا پتہ نہیں ملا، اس لیے آن لائن لنک نہیں بن سکا۔');
+    step(`«${s.title}» — دیکھ رہا ہے کہ ویب سائٹ پر آ گیا ہے یا نہیں…`, 20);
+    const online = async u => (await api('/api/online?url=' + encodeURIComponent(u))).live;
+    let ok = await online(s.url);
+    if (!ok) {
+      step('مضمون ابھی ویب سائٹ پر نہیں، اسے شائع کر رہا ہے…', 30);
+      const { job } = await api('/api/publish', { message: 'مضمون شائع: ' + s.title });
+      await waitJob(job);
+      // GitHub needs a minute or two to put it on the website
+      for (let i = 0; i < 40 && !ok; i++) {
+        step('ویب سائٹ پر آنے کا انتظار… (ایک دو منٹ لگتے ہیں)', Math.min(90, 40 + i * 2));
+        await new Promise(r => setTimeout(r, 10000));
+        ok = await online(s.url);
+      }
+      if (!ok) return fail('مضمون ابھی ویب سائٹ پر نظر نہیں آیا۔ چند منٹ بعد دوبارہ کوشش کریں۔');
+    }
+    let text = s.text;
+    if (s.url_en && !(await online(s.url_en))) text = text.split('\n\n🇬🇧')[0];  // English not online yet
+    step('WhatsApp کھل رہا ہے…', 100);
+    w.location = 'https://wa.me/?text=' + encodeURIComponent(text);
+    $('#stMsg').textContent = '✓ WhatsApp کھل گیا۔ گروپ یا شخص چنیں اور بھیج دیں۔';
+    setTimeout(close, 6000);
+  } catch (x) { fail(x.message); }
+}
+
 // ---------- update the app from GitHub ----------
 async function updateApp() {
   $$('.shareModal').forEach(m => m.parentNode.removeChild(m));

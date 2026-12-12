@@ -280,6 +280,32 @@ def share_texts(a):
     return out
 
 
+def is_online(url):
+    """True when the page answers on the live website (GitHub Pages)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(url + ('&' if '?' in url else '?') + 't=' + str(int(time.time())),
+                                     headers={'User-Agent': 'Paigam-e-Quran desk', 'Cache-Control': 'no-cache'})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def share_today():
+    """The newest published article, with one WhatsApp message holding its online links."""
+    arts = [a for a in store.all_articles(include_drafts=False) if a.get('status') == 'published']
+    if not arts:
+        return {'error': 'ابھی کوئی شائع شدہ مضمون نہیں۔'}
+    a = max(arts, key=lambda x: (x.get('date') or '', x['id']))
+    s = share_texts(a)
+    text = s['short_ur']
+    if s.get('url_en'):
+        text += f"\n\n🇬🇧 Read in English:\n{s['url_en']}"
+    return {'id': a['id'], 'date': a.get('date', ''), 'title': a.get('title_ur', ''), 'text': text,
+            'url': s.get('url_ur', ''), 'url_en': s.get('url_en', ''), 'live': s['live']}
+
+
 # --- HTTP --------------------------------------------------------------------------------------------
 def en_state(a, e=None):
     e = e if e is not None else store.get_en(a['id'])
@@ -429,6 +455,13 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(claude.status())
             if u.path == '/api/update/check':
                 return self.send_json({'behind': update_check()})
+            if u.path == '/api/share/today':
+                return self.send_json(share_today())
+            if u.path == '/api/online':
+                url, base = q.get('url', ''), book_url()
+                if not base or not url.startswith(base):
+                    return self.send_json({'live': False})
+                return self.send_json({'live': is_online(url)})
             if u.path == '/api/share':
                 a = store.get(q.get('id', ''))
                 if not a:

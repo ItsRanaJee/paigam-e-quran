@@ -4,6 +4,10 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  'آج کا مضمون WhatsApp پر بھیجیں': "Share today's article on WhatsApp", '📤 آج کا مضمون WhatsApp پر': "📤 Today's article on WhatsApp",
+  'تیار ہو رہا ہے…': 'Getting ready…', 'بند کریں': 'Close', 'مضمون ابھی ویب سائٹ پر نہیں، اسے شائع کر رہا ہے…': 'The article is not on the website yet; publishing it…',
+  'ویب سائٹ پر آنے کا انتظار… (ایک دو منٹ لگتے ہیں)': 'Waiting for the website… (takes a minute or two)', 'WhatsApp کھل رہا ہے…': 'Opening WhatsApp…',
+  '✓ WhatsApp کھل گیا۔ گروپ یا شخص چنیں اور بھیج دیں۔': '✓ WhatsApp is open. Choose a group or person and send.',
   '📄 فائل سے مضمون لیں': '📄 Take the article from a file', 'Word (.docx)، Notepad (.txt)، PDF، .rtf یا .odt فائل چنیں — اس کا متن اوپر آ جائے گا۔': 'Choose a Word (.docx), Notepad (.txt), PDF, .rtf or .odt file — its text appears above.',
   'اوپر لکھے متن کی جگہ فائل کا متن آ جائے گا۔ جاری رکھیں؟': 'The text from the file will replace the text above. Continue?', 'فائل پڑھی جا رہی ہے…': 'Reading the file…',
   '🔄 ایپ اپ ڈیٹ ہو رہی ہے': '🔄 Updating the app', 'ایپ اپ ڈیٹ کریں': 'Update the app', 'نئی سہولتیں آئی ہیں — یہاں دبائیں': 'New features are ready — press here',
