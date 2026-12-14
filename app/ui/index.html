@@ -64,7 +64,7 @@ function render() {
   $('#bulkEn').hidden = filter !== 'en' || !rows.some(a => a.en === 'review');
   $('#list').innerHTML = rows.length ? rows.map(a => `
     <div class="item"><span class="d" dir="ltr">${esc(a.date)}</span>
-      <span class="t" dir="rtl">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
+      <span class="t" dir="rtl">${a.ayah_ar ? `<span class="ar" style="display:block;font-size:21px;line-height:2;color:#0f6b46">${esc(a.ayah_ar)}</span>` : ''}${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
       <span>${statusPill(a.status)} ${enPill(a.en)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
       ${a.status === 'published' ? `<button class="btn small wa" onclick="shareToday('${a.id}')">📋 کاپی</button>` : ''}<a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
     : '<p class="help">یہاں کوئی مضمون نہیں۔</p>';

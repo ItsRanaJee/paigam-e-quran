@@ -41,7 +41,7 @@ textarea{min-height:200px;resize:vertical;line-height:2.2}
 .ar{font-family:var(--qa);direction:rtl}
 .verse{font-family:var(--qa);font-size:28px;line-height:2.1;color:var(--em);background:var(--emt);border-radius:14px;padding:10px 18px;margin:6px 0}
 .list{display:flex;flex-direction:column;gap:8px}
-.item{display:grid;grid-template-columns:110px 1fr auto auto;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
+.item{display:grid;grid-template-columns:110px minmax(0,1fr) auto auto auto;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
 .item .d{font:14px/1.4 var(--ui);color:var(--mute)}
 .item .t{font-size:20px;line-height:1.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
