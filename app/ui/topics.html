@@ -34,7 +34,7 @@
 <script src="/app.js"></script>
 <script>
 topBar();
-let topics = [], arts = [], assign = {}, surahs = [], refs = {}, refs0 = {}, ayahAr = {};
+let topics = [], arts = [], assign = {}, surahs = [], refs = {}, refs0 = {}, ayahAr = {}, ayahLb = {};
 const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('t' + Date.now().toString(36));
 function renderTopics() {
   const count = id => Object.values(assign).filter(v => v.includes(id)).length;
@@ -49,10 +49,11 @@ function renderTopics() {
   $$('#ttable [data-del]').forEach(b => b.onclick = () => { const t = topics[b.dataset.del]; if (!confirm(`«${t.name}» ہٹا دیں؟`)) return; topics.splice(b.dataset.del, 1); Object.keys(assign).forEach(k => assign[k] = assign[k].filter(x => x !== t.id)); renderTopics(); renderArts(); dirty(); });
 }
 async function showAyah(id) {
-  const r = refs[id] || {}, box = $('#ar-' + id);
-  if (!r.s || !r.v) { ayahAr[id] = ''; box.textContent = ''; return; }
-  try { const v = await api('/api/verse?ref=' + r.s + ':' + r.v); ayahAr[id] = v.text; box.textContent = v.text; }
-  catch (x) { ayahAr[id] = ''; box.textContent = ''; }
+  const r = refs[id] || {}, box = $('#ar-' + id), lb = $('#lb-' + id);
+  const put = (t, l) => { ayahAr[id] = box.textContent = t; ayahLb[id] = lb.textContent = l; };
+  if (!r.s || !r.v) return put('', '');
+  try { const v = await api('/api/verse?ref=' + r.s + ':' + r.v); put(v.text, v.label); }
+  catch (x) { put('', ''); }
 }
 function refCell(id) {
   const r = refs[id] || { s: '', v: '' }, c = (surahs.find(x => x.n == r.s) || {}).count || 286;
@@ -61,7 +62,7 @@ function refCell(id) {
 }
 function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(tname(t))}</option>`).join(''); }
 function renderArts() {
-  $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}<div class="ar" id="ar-${a.id}" dir="rtl" style="font-size:21px;line-height:2;color:#0f6b46;margin-top:4px">${esc(ayahAr[a.id] || '')}</div></td>
+  $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}<div class="ar" id="ar-${a.id}" dir="rtl" style="font-size:21px;line-height:2;color:#0f6b46;margin-top:4px">${esc(ayahAr[a.id] || '')}</div><div class="help" id="lb-${a.id}" style="color:#0f6b46">${esc(ayahLb[a.id] || '')}</div></td>
     <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td style="white-space:nowrap">${refCell(a.id)}</td></tr>`; }).join('');
   $$('#atable [data-rs], #atable [data-rv]').forEach(el => el.onchange = () => {
     const id = el.dataset.rs || el.dataset.rv, r = refs[id] || (refs[id] = { s: '', v: '' });
@@ -97,6 +98,7 @@ $('#save').onclick = async () => {
   arts.forEach(a => {
     assign[a.id] = a.topics || [];
     ayahAr[a.id] = a.ayah_ar || '';
+    ayahLb[a.id] = a.ayah_label || '';
     const m = /^(\d+):(\d+)/.exec(a.ayah_ref || '');
     refs[a.id] = m ? { s: m[1], v: m[2] } : { s: '', v: '' };
     refs0[a.id] = m ? m[1] + ':' + m[2] : '';
