@@ -24,7 +24,7 @@
   </div>
 
   <h2>کون سا مضمون کس موضوع میں</h2>
-  <div class="card"><table id="atable"><thead><tr><th>تاریخ</th><th>مضمون</th><th>موضوع</th><th>دوسرا موضوع</th></tr></thead><tbody></tbody></table></div>
+  <div class="card"><table id="atable"><thead><tr><th>تاریخ</th><th>مضمون</th><th>موضوع</th><th>سورہ اور آیت</th></tr></thead><tbody></tbody></table></div>
 
   <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)">
     <button class="btn pri" id="save">✓ محفوظ کریں</button><span class="help" id="dirty"></span>
@@ -34,7 +34,7 @@
 <script src="/app.js"></script>
 <script>
 topBar();
-let topics = [], arts = [], assign = {};
+let topics = [], arts = [], assign = {}, surahs = [], refs = {}, refs0 = {};
 const slug = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('t' + Date.now().toString(36));
 function renderTopics() {
   const count = id => Object.values(assign).filter(v => v.includes(id)).length;
@@ -48,11 +48,22 @@ function renderTopics() {
   $$('#ttable input').forEach(inp => inp.oninput = () => { topics[inp.dataset.i][inp.dataset.k] = inp.value; renderArts(); dirty(); });
   $$('#ttable [data-del]').forEach(b => b.onclick = () => { const t = topics[b.dataset.del]; if (!confirm(`«${t.name}» ہٹا دیں؟`)) return; topics.splice(b.dataset.del, 1); Object.keys(assign).forEach(k => assign[k] = assign[k].filter(x => x !== t.id)); renderTopics(); renderArts(); dirty(); });
 }
+function refCell(id) {
+  const r = refs[id] || { s: '', v: '' }, c = (surahs.find(x => x.n == r.s) || {}).count || 286;
+  return `<select data-rs="${id}" style="width:auto;min-width:150px"><option value="">سورہ —</option>${surahs.map(s => `<option value="${s.n}" ${s.n == r.s ? 'selected' : ''}>${s.n} · ${esc(s.name)}</option>`).join('')}</select>
+    <span class="help">آیت</span> <input data-rv="${id}" type="number" min="1" max="${c}" value="${esc(String(r.v || ''))}" style="width:80px" dir="ltr">`;
+}
 function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(tname(t))}</option>`).join(''); }
 function renderArts() {
   $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}</td>
-    <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td><select data-a="${a.id}" data-n="1">${opts(v[1])}</select></td></tr>`; }).join('');
-  $$('#atable select').forEach(s => s.onchange = () => { const v = assign[s.dataset.a] = (assign[s.dataset.a] || []).slice(); v[+s.dataset.n] = s.value; assign[s.dataset.a] = [...new Set(v.filter(Boolean))]; renderTopics(); dirty(); });
+    <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td style="white-space:nowrap">${refCell(a.id)}</td></tr>`; }).join('');
+  $$('#atable [data-rs], #atable [data-rv]').forEach(el => el.onchange = () => {
+    const id = el.dataset.rs || el.dataset.rv, r = refs[id] || (refs[id] = { s: '', v: '' });
+    if (el.dataset.rs) { r.s = el.value; const c = (surahs.find(x => x.n == r.s) || {}).count; const vi = $(`[data-rv="${id}"]`); vi.max = c || 286; if (c && +r.v > c) { r.v = ''; vi.value = ''; } }
+    else r.v = el.value;
+    dirty();
+  });
+  $$('#atable select[data-a]').forEach(s => s.onchange = () => { const v = assign[s.dataset.a] = (assign[s.dataset.a] || []).slice(); v[+s.dataset.n] = s.value; assign[s.dataset.a] = [...new Set(v.filter(Boolean))]; renderTopics(); dirty(); });
 }
 const dirty = () => $('#dirty').textContent = 'تبدیلیاں ابھی محفوظ نہیں ہوئیں';
 $('#addT').onclick = () => { const name = prompt('موضوع کا نام (اردو میں):'); if (!name) return; const id = prompt('مختصر انگریزی id (مثلاً sabr):', '') || ''; topics.push({ id: slug(id), name, about: '' }); renderTopics(); renderArts(); dirty(); };
@@ -69,11 +80,19 @@ $('#suggest').onclick = async () => {
   finally { $('#suggest').disabled = false; $('#sprog').hidden = true; }
 };
 $('#save').onclick = async () => {
-  try { await api('/api/topics/save', { topics, assign }); $('#dirty').textContent = ''; toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); }
+  try { const changed = {};
+    for (const [id, r] of Object.entries(refs)) { const ref = r.s && r.v ? r.s + ':' + r.v : ''; if (ref && ref !== refs0[id]) changed[id] = ref; }
+    await api('/api/topics/save', { topics, assign, refs: changed });
+    Object.assign(refs0, changed); $('#dirty').textContent = ''; toast('✓ محفوظ ہو گیا'); } catch (x) { toast(x.message, 1); }
 };
 (async () => {
-  [topics, arts] = await Promise.all([api('/api/topics'), api('/api/articles')]);
-  arts.forEach(a => assign[a.id] = a.topics || []);
+  [topics, arts, surahs] = await Promise.all([api('/api/topics'), api('/api/articles'), api('/api/surahs')]);
+  arts.forEach(a => {
+    assign[a.id] = a.topics || [];
+    const m = /^(\d+):(\d+)/.exec(a.ayah_ref || '');
+    refs[a.id] = m ? { s: m[1], v: m[2] } : { s: '', v: '' };
+    refs0[a.id] = m ? m[1] + ':' + m[2] : '';
+  });
   renderTopics(); renderArts();
 })().catch(x => toast(x.message, 1));
 </script>

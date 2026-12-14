@@ -627,6 +627,13 @@ class Handler(SimpleHTTPRequestHandler):
                         if a and a.get('topics') != ts:
                             a['topics'] = ts
                             store.save(a)
+                    for aid, ref in (b.get('refs') or {}).items():  # the surah and ayah the article is about
+                        a, r = store.get(aid), quran.parse_ref(ref or '')
+                        if not a or not r or r['from'] > quran.data()['surahs'][r['surah'] - 1]['count']:
+                            continue
+                        if a.get('ayah_ref') != ref:
+                            a['ayah_ref'], a['ayah_label'] = ref, quran.label(ref)
+                            store.save(a)
                 refresh_preview()
                 return self.send_json({'ok': True})
             if u.path == '/api/preview':

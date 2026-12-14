@@ -21,7 +21,7 @@ L = {
     'ur': dict(lang='ur', dir='rtl', topic='موضوع', topics='موضوعات', by_date='تاریخ وار', contents='فہرست',
                toc_aria='اس موضوع کے مضامین', all_topics='← تمام موضوعات', prev='→ پچھلا مضمون', next='اگلا مضمون ←',
                to_toc_prev='→ فہرست', to_toc_next='فہرست ←', n_articles='مضامین', none='ابھی کوئی مضمون شائع نہیں ہوا۔',
-               search='تلاش کریں… (مثلاً: درود، صبر، سورہ البقرہ)', search_aria='تلاش', no_hits='کچھ نہیں ملا',
+               search='تلاش کریں… (مثلاً: درود، صبر، البقرہ ٢٠٨)', search_aria='تلاش', no_hits='کچھ نہیں ملا',
                draft='— مسودہ (ابھی شائع نہیں ہوا) —', hadith_label='قرآن و حدیث کی روشنی میں',
                by=('پیغام قرآن', 'آج کی خاص پوسٹ'), about='مصنف کے بارے میں', undated='بغیر تاریخ',
                theme='روشنی / اندھیرا', smaller='حروف چھوٹے کریں', bigger='حروف بڑے کریں',
@@ -36,7 +36,7 @@ L = {
                copy_art='Copy article and link', copied_art='✓ Article and link copied', copy_link='Copy link', copied='✓ Link copied',
                read_full='👇 Read the full article:', read_book='👇 Read the whole book:',
                none='No articles have been published in English yet.',
-               search='Search… (e.g. patience, prayer, Al-Baqarah)', search_aria='Search', no_hits='Nothing found',
+               search='Search… (e.g. patience, prayer, Al-Baqarah 208, 2:208)', search_aria='Search', no_hits='Nothing found',
                draft='— Draft translation (not published yet) —', hadith_label='In the light of the Quran and Hadith',
                by=('Paigam-e-Quran', "Today's special post"), about='About the author', undated='Undated',
                theme='Light / dark', smaller='Smaller text', bigger='Larger text',
@@ -134,8 +134,17 @@ def excerpt(text, n=280):
     return text if len(text) <= n else text[:n].rsplit(' ', 1)[0] + '…'
 
 
+def ref_terms(a):
+    """Words that let a reader find the article by its verse: 'البقرہ 208', '2:208', 'Al-Baqarah'."""
+    r = quran.parse_ref(a.get('ayah_ref') or '')
+    if not r:
+        return ''
+    s = quran.data()['surahs'][r['surah'] - 1]
+    return f"{quran.label(a['ayah_ref'])} سورہ {s['ur']} آیت {r['from']} {r['surah']}:{r['from']} {quran.label_en(a['ayah_ref'])} {s['en']}"
+
+
 def plain_text(a):
-    parts = [a.get('title_ur', ''), a.get('hadith', ''), a.get('ayah_label', '')] + a.get('paragraphs', [])
+    parts = [a.get('title_ur', ''), a.get('hadith', ''), a.get('ayah_label', ''), ref_terms(a)] + a.get('paragraphs', [])
     return quran.MARKER_RE.sub(' ', ' '.join(parts))
 
 
@@ -215,7 +224,7 @@ const tabs=[...document.querySelectorAll('.tab')],panes={topics:document.getElem
 const show=v=>{tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));Object.entries(panes).forEach(([k,p])=>p.hidden=k!==v)};
 tabs.forEach(t=>t.onclick=()=>show(t.dataset.v));
 const q=document.getElementById('q'),res=document.getElementById('v-search');let idx=null;
-const norm=s=>s.normalize('NFC').replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ةۃه]/g,'ہ').toLowerCase();
+const norm=s=>s.normalize('NFC').replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ةۃه]/g,'ہ').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).toLowerCase();
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 q.addEventListener('input',async()=>{
  const v=norm(q.value.trim());if(!v){show('topics');return}
@@ -452,7 +461,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
     idx = []
     for a in newest:
         tid = topics_of(a)[0]
-        x = ' '.join(trans[a['id']].get('paragraphs', []) + [trans[a['id']].get('hadith', '')]) if en else plain_text(a)
+        x = ' '.join(trans[a['id']].get('paragraphs', []) + [trans[a['id']].get('hadith', ''), ref_terms(a)]) if en else plain_text(a)
         idx.append({'id': a['id'], 'd': en_date(a.get('date')), 't': title_of(a),
                     'ar': re.sub('<[^>]+>', '', html.unescape(title_ar(a))), 'c': colour[tid], 'tp': tname[tid],
                     'x': quran.MARKER_RE.sub(' ', x)})
