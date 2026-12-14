@@ -50,7 +50,7 @@ function renderTopics() {
 }
 async function showAyah(id) {
   const r = refs[id] || {}, box = $('#ar-' + id), lb = $('#lb-' + id);
-  const put = (t, l) => { ayahAr[id] = box.textContent = t; ayahLb[id] = lb.textContent = l; };
+  const put = (t, l) => { ayahAr[id] = box.textContent = t; ayahLb[id] = lb.textContent = l; $('#tt-' + id).hidden = !!t; };
   if (!r.s || !r.v) return put('', '');
   try { const v = await api('/api/verse?ref=' + r.s + ':' + r.v); put(v.text, v.label); }
   catch (x) { put('', ''); }
@@ -62,7 +62,7 @@ function refCell(id) {
 }
 function opts(sel) { return '<option value="">—</option>' + topics.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(tname(t))}</option>`).join(''); }
 function renderArts() {
-  $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td>${esc(a.title_ur || a.id)}<div class="ar" id="ar-${a.id}" dir="rtl" style="font-size:21px;line-height:2;color:#0f6b46;margin-top:4px">${esc(ayahAr[a.id] || '')}</div><div class="help" id="lb-${a.id}" style="color:#0f6b46">${esc(ayahLb[a.id] || '')}</div></td>
+  $('#atable tbody').innerHTML = arts.map(a => { const v = assign[a.id] || []; return `<tr><td dir="ltr" class="help">${esc(a.date)}</td><td title="${esc(a.title_ur || '')}"><div class="ttl" id="tt-${a.id}" ${ayahAr[a.id] ? 'hidden' : ''}>${esc(a.title_ur || a.id)}</div><div class="ar" id="ar-${a.id}" dir="rtl" style="font-size:22px;line-height:2;color:#0f6b46">${esc(ayahAr[a.id] || '')}</div><div class="help" id="lb-${a.id}" style="color:#0f6b46">${esc(ayahLb[a.id] || '')}</div></td>
     <td><select data-a="${a.id}" data-n="0">${opts(v[0])}</select></td><td style="white-space:nowrap">${refCell(a.id)}</td></tr>`; }).join('');
   $$('#atable [data-rs], #atable [data-rv]').forEach(el => el.onchange = () => {
     const id = el.dataset.rs || el.dataset.rv, r = refs[id] || (refs[id] = { s: '', v: '' });
