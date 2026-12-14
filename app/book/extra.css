@@ -21,6 +21,7 @@
 .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -16px rgb(0 0 0/.4)}
 .card b{font-weight:400;font-family:var(--qa);color:var(--c);font-size:20px;line-height:1.9}
 .card span{font-size:18px}
+.card .cref{font-style:normal;font-size:17px;color:var(--c);opacity:.85;margin-top:-2px}
 .card small{font:13px/1.4 system-ui,sans-serif;color:var(--mute);display:flex;justify-content:space-between;gap:8px;margin-top:4px}
 .card small i{font-style:normal;font-family:var(--ur);font-size:14px;color:var(--c)}
 .month h3{font-weight:400;color:var(--gold);font-size:24px;margin:22px 0 10px}

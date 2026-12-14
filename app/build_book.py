@@ -231,7 +231,7 @@ q.addEventListener('input',async()=>{
  show('search');
  if(!idx){idx=await (await fetch('search.json')).json();idx.forEach(a=>a.n=norm(a.t+' '+a.x))}
  const words=v.split(/\\s+/);const hits=idx.filter(a=>words.every(w=>a.n.includes(w)));
- res.innerHTML=hits.length?'<div class="cards">'+hits.slice(0,200).map(a=>`<a class="card c-${a.c}" href="a/${a.id}.html"><b dir="rtl">${esc(a.ar)}</b><span>${esc(a.t)}</span><small><i>${esc(a.tp)}</i><span dir="ltr">${a.d}</span></small></a>`).join('')+'</div>':'<p class="empty">'+res.dataset.none+'</p>';
+ res.innerHTML=hits.length?'<div class="cards">'+hits.slice(0,200).map(a=>`<a class="card c-${a.c}" href="a/${a.id}.html"><b dir="rtl">${esc(a.ar)}</b>${a.v?`<em class="cref">${esc(a.v)}</em>`:''}<span>${esc(a.t)}</span><small><i>${esc(a.tp)}</i><span dir="ltr">${a.d}</span></small></a>`).join('')+'</div>':'<p class="empty">'+res.dataset.none+'</p>';
 });
 document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=e=>{e.preventDefault();show('topics');document.getElementById('t-'+c.dataset.t).scrollIntoView({block:'start'})});
 }
@@ -323,9 +323,16 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
     def title_of(a):
         return trans[a['id']].get('title', '') if en else a.get('title_ur', '')
 
+    def ref_of(a):  # 'سورہ البقرہ آیت ٢٠٨' / 'Surah Al-Baqarah 2:208'
+        if not a.get('ayah_ref'):
+            return ''
+        return quran.label_en(a['ayah_ref']) if en else (a.get('ayah_label') or quran.label(a['ayah_ref']))
+
     def card(a, tid=None):
         tid = tid or topics_of(a)[0]
+        rf = ref_of(a)
         return (f'<a class="card c-{colour[tid]}" href="a/{a["id"]}.html"><b dir="rtl">{title_ar(a)}</b>'
+                + (f'<em class="cref">{E(rf)}</em>' if rf else '') +
                 f'<span>{ur(title_of(a))}</span><small><i>{E(tname[tid])}</i>'
                 f'<span dir="ltr">{en_date(a.get("date"))}</span></small></a>')
 
@@ -463,7 +470,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
         tid = topics_of(a)[0]
         x = ' '.join(trans[a['id']].get('paragraphs', []) + [trans[a['id']].get('hadith', ''), ref_terms(a)]) if en else plain_text(a)
         idx.append({'id': a['id'], 'd': en_date(a.get('date')), 't': title_of(a),
-                    'ar': re.sub('<[^>]+>', '', html.unescape(title_ar(a))), 'c': colour[tid], 'tp': tname[tid],
+                    'ar': re.sub('<[^>]+>', '', html.unescape(title_ar(a))), 'c': colour[tid], 'tp': tname[tid], 'v': ref_of(a),
                     'x': quran.MARKER_RE.sub(' ', x)})
     with open(os.path.join(out, 'search.json'), 'w', encoding='utf-8') as f:
         json.dump(idx, f, ensure_ascii=False, separators=(',', ':'))
