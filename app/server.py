@@ -335,6 +335,10 @@ def summary(a):
     e = store.get_en(a['id'])
     d['en'] = en_state(a, e)
     d['title_en'] = (e or {}).get('title', '')
+    try:
+        d['ayah_ar'] = quran.verse_text(a['ayah_ref']) if a.get('ayah_ref') else ''
+    except Exception:  # noqa: BLE001
+        d['ayah_ar'] = ''
     return d
 
 
