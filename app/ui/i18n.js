@@ -4,6 +4,10 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  'آج کا مضمون کاپی کریں': "Copy today's article", '📋 مضمون اور لنک کاپی': '📋 Copy article and link', '📋 کاپی کریں': '📋 Copy',
+  '📋 کاپی': '📋 Copy', '📋 تازہ مضمون کاپی کریں': '📋 Copy the newest article', 'کاپی ہو رہا ہے…': 'Copying…',
+  'تیار ہے۔ «کاپی کریں» دبائیں۔': 'Ready. Press “Copy”.', 'کاپی نہیں ہو سکا۔': 'Could not copy.',
+  '✓ مضمون اور اس کا آن لائن لنک کاپی ہو گئے۔ اب WhatsApp یا کہیں بھی پیسٹ کریں (Ctrl+V)۔': '✓ The article and its online link are copied. Paste them in WhatsApp or anywhere (Ctrl+V).',
   'آج کا مضمون WhatsApp پر بھیجیں': "Share today's article on WhatsApp", '📤 آج کا مضمون WhatsApp پر': "📤 Today's article on WhatsApp",
   'تیار ہو رہا ہے…': 'Getting ready…', 'بند کریں': 'Close', 'مضمون ابھی ویب سائٹ پر نہیں، اسے شائع کر رہا ہے…': 'The article is not on the website yet; publishing it…',
   'ویب سائٹ پر آنے کا انتظار… (ایک دو منٹ لگتے ہیں)': 'Waiting for the website… (takes a minute or two)', 'WhatsApp کھل رہا ہے…': 'Opening WhatsApp…',

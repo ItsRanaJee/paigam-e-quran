@@ -264,6 +264,9 @@ def share_texts(a):
     parts += [_resolve(p) for p in a.get('paragraphs', [])]
     parts += [f"— {bk.get('author', '')}", f"👇 پوری کتاب: {base}" if base else '']
     out['full_ur'] = '\n\n'.join(x for x in parts if x and x.strip())
+    # whole article + its online page: what the one-click copy puts on the clipboard
+    out['copy_ur'] = '\n\n'.join(x for x in parts[:-1] + [f"👇 آن لائن پڑھیں:\n{url}" if url else '']
+                                  if x and x.strip())
     e = store.get_en(a['id'])
     if e and e.get('status') == 'published' and e.get('paragraphs'):
         url_en = f"{base}en/a/{a['id']}.html" if base else ''
@@ -293,13 +296,18 @@ def is_online(url):
 
 
 def share_today():
-    """The newest published article, with one WhatsApp message holding its online links."""
+    """The newest published article: its whole text with its online links, ready to copy."""
     arts = [a for a in store.all_articles(include_drafts=False) if a.get('status') == 'published']
     if not arts:
         return {'error': 'ابھی کوئی شائع شدہ مضمون نہیں۔'}
-    a = max(arts, key=lambda x: (x.get('date') or '', x['id']))
+    return share_one(max(arts, key=lambda x: (x.get('date') or '', x['id'])))
+
+
+def share_one(a):
+    if a.get('status') != 'published':
+        return {'error': 'یہ مضمون ابھی شائع نہیں ہوا۔'}
     s = share_texts(a)
-    text = s['short_ur']
+    text = s['copy_ur']
     if s.get('url_en'):
         text += f"\n\n🇬🇧 Read in English:\n{s['url_en']}"
     return {'id': a['id'], 'date': a.get('date', ''), 'title': a.get('title_ur', ''), 'text': text,
@@ -467,6 +475,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if not a:
                     return self.send_json({'error': 'نہیں ملا'}, 404)
                 return self.send_json(share_texts(a))
+            if u.path == '/api/share/one':
+                a = store.get(q.get('id', ''))
+                if not a:
+                    return self.send_json({'error': 'نہیں ملا'}, 404)
+                return self.send_json(share_one(a))
             if u.path == '/api/job':
                 j = JOBS.get(q.get('id', ''))
                 return self.send_json(j or {'error': 'نہیں ملا'}, 200 if j else 404)

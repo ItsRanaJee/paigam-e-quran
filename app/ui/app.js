@@ -87,26 +87,30 @@ async function openShare(id) {
   document.body.appendChild(m);
 }
 
-// ---------- one click: share today's article (its online page) on WhatsApp ----------
-async function shareToday() {
-  // open the window now, while the click still counts, so the browser does not block it
-  const w = window.open('', '_blank');
-  const say = (msg) => { try { w.document.body.innerHTML = `<p dir="rtl" style="font:22px sans-serif;margin:40px;text-align:center">${msg}</p>`; } catch (e) { } };
-  say('⏳ آج کا مضمون تیار ہو رہا ہے…');
+// ---------- one click: copy an article (whole text + its online link) ----------
+async function tryCopy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch (e) { return false; }
+}
+// id = one article; no id = the newest published article ("today's")
+async function shareToday(id) {
   $$('.shareModal').forEach(m => m.parentNode.removeChild(m));
   const m = document.createElement('div');
   m.className = 'shareModal';
-  m.innerHTML = `<div class="sheet"><h2 style="margin-top:0">📤 آج کا مضمون WhatsApp پر</h2>
+  m.innerHTML = `<div class="sheet"><h2 style="margin-top:0">📋 مضمون اور لنک کاپی</h2>
     <p id="stMsg">تیار ہو رہا ہے…</p><div class="progress" style="margin:10px 0"><i id="stBar" style="width:10%"></i></div>
-    <div class="row"><button class="btn small" id="stClose">بند کریں</button></div></div>`;
+    <div class="row"><button class="btn pri" id="stCopy" hidden>📋 کاپی کریں</button><button class="btn small" id="stClose">بند کریں</button></div></div>`;
   document.body.appendChild(m);
   const close = () => m.parentNode && m.parentNode.removeChild(m);
-  const shut = () => { try { w.close(); } catch (e) { } };
-  $('#stClose').onclick = () => { close(); shut(); };
-  const step = (msg, pct) => { $('#stMsg').textContent = msg; $('#stBar').style.width = pct + '%'; say('⏳ ' + msg); };
-  const fail = (msg) => { $('#stMsg').textContent = '✗ ' + msg; $('#stBar').style.width = '0'; shut(); };
+  $('#stClose').onclick = close;
+  const step = (msg, pct) => { $('#stMsg').textContent = msg; $('#stBar').style.width = pct + '%'; };
+  const fail = (msg) => { $('#stMsg').textContent = '✗ ' + msg; $('#stBar').style.width = '0'; };
+  const done = '✓ مضمون اور اس کا آن لائن لنک کاپی ہو گئے۔ اب WhatsApp یا کہیں بھی پیسٹ کریں (Ctrl+V)۔';
   try {
-    const s = await api('/api/share/today');
+    const s = await api(id ? '/api/share/one?id=' + encodeURIComponent(id) : '/api/share/today');
     if (s.error) return fail(s.error);
     if (!s.live || !s.url) return fail('GitHub کا پتہ نہیں ملا، اس لیے آن لائن لنک نہیں بن سکا۔');
     step(`«${s.title}» — دیکھ رہا ہے کہ ویب سائٹ پر آ گیا ہے یا نہیں…`, 20);
@@ -126,10 +130,12 @@ async function shareToday() {
     }
     let text = s.text;
     if (s.url_en && !(await online(s.url_en))) text = text.split('\n\n🇬🇧')[0];  // English not online yet
-    step('WhatsApp کھل رہا ہے…', 100);
-    w.location = 'https://wa.me/?text=' + encodeURIComponent(text);
-    $('#stMsg').textContent = '✓ WhatsApp کھل گیا۔ گروپ یا شخص چنیں اور بھیج دیں۔';
-    setTimeout(close, 6000);
+    step('کاپی ہو رہا ہے…', 100);
+    if (await tryCopy(text)) { $('#stMsg').textContent = done; toast(done); setTimeout(close, 5000); return; }
+    // the browser only allows copying right after a click: one more press
+    $('#stMsg').textContent = 'تیار ہے۔ «کاپی کریں» دبائیں۔';
+    const b = $('#stCopy'); b.hidden = false; b.focus();
+    b.onclick = async () => { if (await tryCopy(text)) { $('#stMsg').textContent = done; b.hidden = true; setTimeout(close, 4000); } else fail('کاپی نہیں ہو سکا۔'); };
   } catch (x) { fail(x.message); }
 }
 

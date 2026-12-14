@@ -10,7 +10,7 @@
 <body>
 <div class="wrap">
   <div class="tiles">
-    <button class="tile" onclick="shareToday()" style="--c:#25d366"><span class="ic">📤</span><b>آج کا مضمون WhatsApp پر بھیجیں</b><span class="en">Share today's article (online link)</span></button>
+    <button class="tile" onclick="shareToday()" style="--c:#25d366"><span class="ic">📋</span><b>آج کا مضمون کاپی کریں</b><span class="en">Copy today's article + its online link</span></button>
     <a class="tile" href="/write.html" style="--c:var(--ro)"><span class="ic">🎙️</span><b>نیا مضمون لکھیں</b><span class="en">Dictate a new article</span></a>
     <a class="tile" href="/book/" target="_blank" id="bookTile" style="--c:var(--la)"><span class="ic">📖</span><b>کتاب دیکھیں</b><span class="en">Preview the book</span></a>
     <button class="tile" id="publish" style="--c:var(--em)"><span class="ic">🌐</span><b>انٹرنیٹ پر شائع کریں</b><span class="en">Publish approved articles online</span></button>
@@ -66,7 +66,7 @@ function render() {
     <div class="item"><span class="d" dir="ltr">${esc(a.date)}</span>
       <span class="t" dir="rtl">${esc(a.title_ur || '(بغیر عنوان)')} <span class="help">${esc(a.ayah_label)}</span></span>
       <span>${statusPill(a.status)} ${enPill(a.en)} ${(a.topics || []).map(t => `<span class="pill">${esc(topics[t] || t)}</span>`).join(' ')}</span>
-      ${a.status === 'published' ? `<button class="btn small wa" onclick="openShare('${a.id}')">WhatsApp</button>` : ''}<a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
+      ${a.status === 'published' ? `<button class="btn small wa" onclick="shareToday('${a.id}')">📋 کاپی</button>` : ''}<a class="btn small" href="/write.html?id=${a.id}">کھولیں</a></div>`).join('')
     : '<p class="help">یہاں کوئی مضمون نہیں۔</p>';
 }
 $$('#filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
@@ -102,7 +102,7 @@ $('#publish').onclick = async () => {
     await waitJob(job, j => { $('#pubBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; $('#pubLog').textContent = j.log.join('\n'); });
     $('#pubTitle').textContent = '✓ شائع ہو گیا';
     const latest = all.filter(a => a.status === 'published').sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0];
-    if (latest) { const b = document.createElement('button'); b.className = 'btn wa'; b.style.marginTop = '10px'; b.textContent = 'تازہ مضمون WhatsApp پر بھیجیں'; b.onclick = () => openShare(latest.id); $('#pubTitle').after(b); }
+    if (latest) { const b = document.createElement('button'); b.className = 'btn wa'; b.style.marginTop = '10px'; b.textContent = '📋 تازہ مضمون کاپی کریں'; b.onclick = () => shareToday(latest.id); $('#pubTitle').after(b); }
   } catch (x) { $('#pubTitle').textContent = '✗ شائع نہیں ہو سکا'; $('#pubLog').textContent += '\n' + x.message; }
 };
 load().catch(e => toast(e.message, 1));
