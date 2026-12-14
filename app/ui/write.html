@@ -30,11 +30,12 @@
   <textarea id="transcript" dir="rtl" placeholder="یہاں آپ کی بات لکھی جائے گی…"></textarea>
   <div class="row" style="margin-top:6px">
     <label class="btn small" style="margin:0">📄 فائل سے مضمون لیں<input type="file" id="artFile" accept=".txt,.md,.text,.docx,.odt,.rtf,.pdf,.doc" hidden></label>
+    <button class="btn small" id="clearT2" style="margin:0">🧹 خانہ صاف کریں</button>
     <span class="help">Word (.docx)، Notepad (.txt)، PDF، .rtf یا .odt فائل چنیں — اس کا متن اوپر آ جائے گا۔</span>
   </div>
   <div class="vcheck warn" id="fileWarn" hidden></div>
   <p class="help">آیت پڑھیں اور سورہ اور آیت نمبر بھی بتا دیں، مثلاً «سورہ الاحزاب آیت چھپن»۔ آیت کا عربی متن خود بخود قرآن سے درست لگایا جائے گا۔</p>
-  <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><button class="btn small" id="clearT">صاف کریں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
+  <div class="row"><button class="btn pri" id="compose">✨ Claude سے مضمون بنوائیں</button><span id="cbusy" hidden><span class="busy"></span> Claude لکھ رہا ہے، ایک دو منٹ لگ سکتے ہیں…</span></div>
   <p class="help" id="modelLine"></p>
   <div class="asis">
     <b>مضمون پہلے سے مکمل لکھا ہوا ہے؟</b>
@@ -168,7 +169,12 @@ $('#mic').onclick = () => {
   listening = true; $('#mic').classList.add('on'); $('#miclab').textContent = 'سن رہا ہوں… روکنے کے لیے دوبارہ دبائیں';
   startRec();
 };
-$('#clearT').onclick = () => { if (!$('#transcript').value || confirm('لکھا ہوا متن مٹا دیں؟')) $('#transcript').value = ''; };
+function clearTranscript() {
+  const t = $('#transcript');
+  if (t.value && !confirm('لکھا ہوا متن مٹا دیں؟')) return;
+  t.value = ''; $('#interim').textContent = ''; localStorage.removeItem('pq-transcript'); t.focus();
+}
+$('#clearT2').onclick = clearTranscript;
 // keep the transcript safe if the page is closed by mistake
 $('#transcript').value = localStorage.getItem('pq-transcript') || '';
 setInterval(() => localStorage.setItem('pq-transcript', $('#transcript').value), 2000);
