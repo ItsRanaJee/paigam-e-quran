@@ -310,6 +310,10 @@ def share_one(a):
     text = s['copy_ur']
     if s.get('url_en'):
         text += f"\n\n🇬🇧 Read in English:\n{s['url_en']}"
+    # the link also goes first, alone on its line: WhatsApp folds long posts ("Read more"),
+    # and a link at the very top is always visible, tappable and gives the preview card
+    if s.get('url_ur'):
+        text = f"{s['url_ur']}\n\n{text}"
     return {'id': a['id'], 'date': a.get('date', ''), 'title': a.get('title_ur', ''), 'text': text,
             'url': s.get('url_ur', ''), 'url_en': s.get('url_en', ''), 'live': s['live']}
 
