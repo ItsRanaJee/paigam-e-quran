@@ -4,6 +4,8 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  'یہ مضمون پہلے سے موجود ہے، دوبارہ نہیں ڈالا گیا۔': 'This article is already there; it was not added again.',
+  '✗ یہ مضمون پہلے سے موجود ہے، دوبارہ شائع نہیں کیا': '✗ This article is already there; not published again',
   '📋 مضمون اور لنک کاپی کریں': '📋 Copy article and link',
   '🧹 خانہ صاف کریں': '🧹 Clear the box',
   'آج کا مضمون کاپی کریں': "Copy today's article", '📋 مضمون اور لنک کاپی': '📋 Copy article and link', '📋 کاپی کریں': '📋 Copy',

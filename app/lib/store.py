@@ -113,6 +113,47 @@ def save(a):
     return a['id']
 
 
+_KEYS = {}
+
+
+def text_key(a):
+    sig = (a.get('title_ur', ''), tuple(a.get('paragraphs', [])))
+    if sig not in _KEYS:
+        if len(_KEYS) > 5000:
+            _KEYS.clear()
+        _KEYS[sig] = _text_key(a)
+    return _KEYS[sig]
+
+
+def _text_key(a):
+    """The article's letters only: no harakat, punctuation, spaces or digits, so small
+    differences in spacing or punctuation still count as the same article."""
+    import unicodedata
+    t = ' '.join([a.get('title_ur', '')] + list(a.get('paragraphs', [])))
+    t = unicodedata.normalize('NFKD', t)
+    return ''.join(c for c in t if c.isalpha() and unicodedata.category(c) != 'Mn')
+
+
+def find_duplicate(a, arts=None):
+    """An existing article with the same (or nearly the same, 95%+) text as `a`, else None."""
+    import difflib
+    k = text_key(a)
+    if len(k) < 40:
+        return None
+    for b in (arts if arts is not None else all_articles()):
+        if b.get('id') and b.get('id') == a.get('id'):
+            continue
+        kb = text_key(b)
+        if not kb or abs(len(kb) - len(k)) > 0.1 * max(len(k), len(kb)):
+            continue
+        if kb == k:
+            return b
+        m = difflib.SequenceMatcher(None, k, kb, autojunk=False)
+        if m.real_quick_ratio() >= 0.95 and m.quick_ratio() >= 0.95 and m.ratio() >= 0.95:
+            return b
+    return None
+
+
 def delete(aid):
     for p in (path_for(aid), en_path(aid)):
         if os.path.exists(p):

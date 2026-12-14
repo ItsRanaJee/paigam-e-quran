@@ -248,7 +248,15 @@ def copy_assets(out, bk):
 def build(include_drafts=False, out=SITE):
     bk = store.book()
     photo = copy_assets(out, bk)
-    urdu = [a for a in store.all_articles() if a.get('status') == 'published' or include_drafts]
+    urdu, redirects = [], dict(bk.get('redirects') or {})
+    for a in sorted(store.all_articles(), key=lambda x: x['id']):
+        if not (a.get('status') == 'published' or include_drafts):
+            continue
+        d = store.find_duplicate(a, urdu)  # safety net: a second copy is left out of the book
+        if d:
+            redirects[a['id']] = d['id']
+        else:
+            urdu.append(a)
     english = []
     for a in urdu:
         e = store.get_en(a['id'])
@@ -257,6 +265,12 @@ def build(include_drafts=False, out=SITE):
     en_ids = {a['id'] for a, _ in english}
     r1 = build_edition('ur', [(a, None) for a in urdu], bk, photo, out, en_ids)
     r2 = build_edition('en', english, bk, photo, os.path.join(out, 'en'), {a['id'] for a in urdu})
+    for old, new in redirects.items():  # links already shared for a removed copy go to the kept one
+        for sub_ in ('a', os.path.join('en', 'a')):
+            if os.path.isdir(os.path.join(out, sub_)):
+                with open(os.path.join(out, sub_, old + '.html'), 'w', encoding='utf-8') as f:
+                    f.write(f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={new}.html">'
+                            f'<link rel="canonical" href="{new}.html"><a href="{new}.html">{new}</a>')
     return {'articles': r1['articles'], 'english': r2['articles'], 'topics': r1['topics'], 'out': out}
 
 

@@ -237,7 +237,7 @@ $('#asisPub').onclick = async () => {
     if (!(await loadAsIs())) return;
     box.hidden = false; $('#asisLog').textContent = ''; $('#asisShare').hidden = true;
     $('#asisTitle').textContent = 'شائع ہو رہا ہے…'; box.scrollIntoView({ behavior: 'smooth' });
-    if (!(await save('published'))) return;
+    if (!(await save('published'))) { $('#asisTitle').textContent = '✗ یہ مضمون پہلے سے موجود ہے، دوبارہ شائع نہیں کیا'; return; }
     log('✓ مضمون محفوظ ہو گیا');
     const pub = async msg => { const { job } = await api('/api/publish', { message: msg }); return waitJob(job, j => { $('#asisBar').style.width = (100 * j.done / Math.max(1, j.total)) + '%'; }); };
     await pub('مضمون: ' + (art.title_ur || art.date));
@@ -353,6 +353,13 @@ async function save(status) {
   const a = collect(); if (status) a.status = status;
   if (!a.title_ur && !a.paragraphs.length) { toast('مضمون خالی ہے۔', 1); return null; }
   const r = await api('/api/save', { article: a });
+  if (r.duplicate) {
+    const d = r.duplicate;
+    const msg = `یہ مضمون پہلے سے موجود ہے، اس لیے دوبارہ نہیں ڈالا گیا:\n«${d.title}» (${d.date})\n\nپرانا مضمون کھولیں؟`;
+    toast('یہ مضمون پہلے سے موجود ہے، دوبارہ نہیں ڈالا گیا۔', 1);
+    if (confirm(msg)) location = '/write.html?id=' + encodeURIComponent(d.id);
+    return null;
+  }
   lastSave = r;
   art = Object.assign(a, { id: r.id });
   history.replaceState(null, '', '?id=' + r.id);

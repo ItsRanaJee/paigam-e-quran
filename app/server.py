@@ -52,6 +52,7 @@ def job_import(job, files, use_claude):
     blocks = [(n, b) for n, t in texts for b in legacy.split_articles(t)]
     job['total'] = len(blocks)
     existing = {(a.get('date'), legacy.letters(' '.join(a.get('paragraphs', [])))[:200]) for a in store.all_articles()}
+    every = store.all_articles()
     saved = []
     for name, block in blocks:
         try:
@@ -61,10 +62,11 @@ def job_import(job, files, use_claude):
                  '_note': f'Claude دستیاب نہیں: {ex}'}
             method = 'raw'
         key = (a.get('date'), legacy.letters(' '.join(a.get('paragraphs', [])))[:200])
-        if key in existing:
+        if key in existing or store.find_duplicate(a, every):
             job['log'].append(f'• پہلے سے موجود، چھوڑ دیا: {a.get("title_ur", "")[:60]}')
         else:
             existing.add(key)
+            every.append(a)
             note = a.pop('_note', '')
             a['status'] = 'review'
             with LOCK:
@@ -540,6 +542,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({'verses': ai.verse_report(a, b.get('heard'))})
             if u.path == '/api/save':
                 a = b.get('article') or {}
+                d = store.find_duplicate(a)
+                if d and not b.get('allow_duplicate'):
+                    return self.send_json({'duplicate': {'id': d['id'], 'date': d.get('date', ''),
+                                                         'title': d.get('title_ur', ''), 'status': d.get('status', '')}})
                 old = a.get('id')
                 carry = None
                 if old and store.get(old) and old[:10] != a.get('date', old[:10]):
