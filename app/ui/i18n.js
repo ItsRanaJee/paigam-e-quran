@@ -4,6 +4,7 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  '📋 مضمون اور لنک کاپی کریں': '📋 Copy article and link',
   '🧹 خانہ صاف کریں': '🧹 Clear the box',
   'آج کا مضمون کاپی کریں': "Copy today's article", '📋 مضمون اور لنک کاپی': '📋 Copy article and link', '📋 کاپی کریں': '📋 Copy',
   '📋 کاپی': '📋 Copy', '📋 تازہ مضمون کاپی کریں': '📋 Copy the newest article', 'کاپی ہو رہا ہے…': 'Copying…',

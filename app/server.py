@@ -222,7 +222,7 @@ def script_lead_ar(line):
     return script.lead_ar(line)
 
 
-# --- sharing (WhatsApp) -------------------------------------------------------------------------------
+# --- sharing (copy text + link) -------------------------------------------------------------------------------
 def book_url():
     try:
         return site_url(git('remote', 'get-url', 'origin'))

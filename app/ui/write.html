@@ -47,7 +47,7 @@
   <div class="row"><b id="asisTitle">شائع ہو رہا ہے…</b></div>
   <div class="progress" style="margin:10px 0"><i id="asisBar"></i></div>
   <div class="log" id="asisLog"></div>
-  <div class="row" style="margin-top:10px"><button class="btn wa" id="asisShare" hidden>WhatsApp پر بھیجیں</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn wa" id="asisShare" hidden>📋 مضمون اور لنک کاپی کریں</button></div>
 </div>
 
 <!-- STEP 2: review -->
@@ -122,7 +122,7 @@
     <button class="btn" id="saveDraft">💾 مسودہ محفوظ کریں</button>
     <button class="btn blue" id="preview">👁️ کتاب میں دیکھیں</button>
     <button class="btn pri" id="approve">✓ منظور کریں</button>
-    <button class="btn wa" id="share" hidden>WhatsApp پر بھیجیں</button>
+    <button class="btn wa" id="share" hidden>📋 مضمون اور لنک کاپی کریں</button>
     <span class="sp" style="flex:1"></span>
     <button class="btn small red" id="del" hidden>حذف کریں</button>
   </div>
@@ -252,7 +252,7 @@ $('#asisPub').onclick = async () => {
     }
   } catch (x) { $('#asisTitle').textContent = '✗ شائع نہیں ہو سکا'; log(x.message); }
 };
-$('#asisShare').onclick = () => openShare(art.id);
+$('#asisShare').onclick = () => shareToday(art.id);
 api('/api/settings').then(s => { $('#modelLine').textContent = 'Claude: ' + s.model_name; }).catch(() => { });
 
 // ---------- form ----------
@@ -368,7 +368,7 @@ $('#preview').onclick = async () => {
   catch (x) { w.close(); toast(x.message, 1); }
 };
 $('#del').onclick = async () => { if (!confirm('یہ مضمون ہمیشہ کے لیے حذف کر دیں؟')) return; await api('/api/delete', { id: art.id }); location = '/'; };
-$('#share').onclick = () => openShare(art.id);
+$('#share').onclick = () => shareToday(art.id);
 $('#more').onclick = () => { $('#step1').hidden = false; $('#step1').scrollIntoView({ behavior: 'smooth' }); };
 
 // ---------- English translation ----------

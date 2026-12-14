@@ -28,12 +28,12 @@ L = {
                paper='صفحے کا پس منظر', papers=('سادہ', 'لکیریں', 'خانے'), misc='متفرق',
                source='قرآنی آیات کا متن: شاہ فہد قرآن کمپلیکس (انڈو پاک رسم الخط)',
                switch='English', switch_aria='Read in English', other='en',
-               share_wa='WhatsApp پر بھیجیں', copy_link='لنک کاپی کریں', copied='✓ لنک کاپی ہو گیا',
+               copy_art='مضمون اور لنک کاپی کریں', copied_art='✓ مضمون اور لنک کاپی ہو گئے', copy_link='لنک کاپی کریں', copied='✓ لنک کاپی ہو گیا',
                read_full='👇 پورا مضمون پڑھیں:', read_book='👇 پوری کتاب پڑھیں:'),
     'en': dict(lang='en', dir='ltr', topic='Topic', topics='Topics', by_date='By date', contents='Contents',
                toc_aria='Articles in this topic', all_topics='← All topics', prev='← Previous', next='Next →',
                to_toc_prev='← Contents', to_toc_next='Contents →', n_articles='articles', n_article='article',
-               share_wa='Share on WhatsApp', copy_link='Copy link', copied='✓ Link copied',
+               copy_art='Copy article and link', copied_art='✓ Article and link copied', copy_link='Copy link', copied='✓ Link copied',
                read_full='👇 Read the full article:', read_book='👇 Read the whole book:',
                none='No articles have been published in English yet.',
                search='Search… (e.g. patience, prayer, Al-Baqarah)', search_aria='Search', no_hits='Nothing found',
@@ -122,12 +122,11 @@ def chunks(p, target=520):
     return out or [p]
 
 
-WA_ICON = ('<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>')
-
-
-def share_box(text, t):
-    return (f'<div class="share"><button class="wa" data-wa="{E(text)}">{WA_ICON}<span>{t["share_wa"]}</span></button>'
-            f'<button class="cp" data-copy data-done="{t["copied"]}">🔗 <span>{t["copy_link"]}</span></button></div>')
+def share_box(t, article=False):
+    """Copy buttons only (nothing opens WhatsApp): the whole article + its link, or the link alone."""
+    art = (f'<button class="pri" data-copy="art" data-done="{t["copied_art"]}">📋 <span>{t["copy_art"]}</span></button>'
+           if article else '')
+    return f'<div class="share">{art}<button class="cp" data-copy="link" data-done="{t["copied"]}">🔗 <span>{t["copy_link"]}</span></button></div>'
 
 
 def excerpt(text, n=280):
@@ -202,8 +201,8 @@ tb.onclick=()=>setOpen(!B.classList.contains('open'));
 document.getElementById('scrim').onclick=()=>setOpen(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});}
 const url=()=>location.href.split('#')[0].replace(/index\\.html$/,'');
-document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(b.dataset.wa+'\\n'+url()),'_blank','noopener'));
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(url());const s=b.querySelector('span'),o=s.textContent;s.textContent=b.dataset.done;setTimeout(()=>s.textContent=o,2500)}catch(e){prompt('',url())}});
+const artText=()=>{const a=document.getElementById('art').cloneNode(true);a.querySelectorAll('footer,.chm').forEach(x=>x.remove());const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;white-space:pre-wrap';d.appendChild(a);document.body.appendChild(d);const t=d.innerText.replace(/\\n{3,}/g,'\\n\\n').trim();d.remove();return url()+'\\n\\n'+t+'\\n\\n👇 '+url()};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const v=b.dataset.copy==='art'?artText():url();try{await navigator.clipboard.writeText(v);const s=b.querySelector('span'),o=s.textContent;s.textContent=b.dataset.done;setTimeout(()=>s.textContent=o,2500)}catch(e){prompt('',url())}});
 const pg=document.getElementById('prog');
 const onS=()=>{const h=R.scrollHeight-innerHeight;pg.style.setProperty('--p',h>0?scrollY/h:0)};
 addEventListener('scroll',onS,{passive:true});onS();
@@ -356,7 +355,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
                     f'<button id="tocbtn" aria-expanded="false" aria-controls="toc">{t["contents"]}</button>')
         av = f'<img src="../{r}{photo}" alt="" width="34" height="34">' if photo else ''
         first = (body_src[0] if body_src else '') if en else (a.get('paragraphs') or [''])[0]
-        share = share_box(f'📖 *{book}* — {author}\n\n*{title_of(a)}*\n{label}\n\n{excerpt(first)}\n\n{t["read_full"]}', t)
+        share = share_box(t, article=True)
         page += f'''<div class="scrim" id="scrim"></div>
 <div class="wrap">
 <nav class="toc c-{c}" id="toc" aria-label="{t["toc_aria"]}"><h3>{t["topic"]}</h3><a class="tth" href="../index.html#t-{tid}">{E(tname[tid])}</a>{toc}
@@ -419,7 +418,7 @@ def build_edition(lang, pairs, bk, photo, out, other_ids):
 <section class="cover">
 <div><h1>{E(book)}</h1><p class="au">{aup}{E(author)}</p>
 <p class="sub">{E(subtitle)} · {count}{(" · " + span) if span else ""}</p>
-<div class="chips">{chips}</div>{share_box(f'📖 *{book}* — {author}\n{subtitle}\n\n{t["read_book"]}', t)}</div>
+<div class="chips">{chips}</div>{share_box(t)}</div>
 <div class="ros">{rosette()}</div>
 </section>
 <div class="views" role="tablist"><button class="tab" role="tab" data-v="topics" aria-selected="true">{t["topics"]}</button>
