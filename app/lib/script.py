@@ -16,7 +16,11 @@ def core(w):
 
 def is_ar(w):
     c = core(w)
-    if not c or c == 'ﷺ' or any(ch in URDU for ch in c):
+    if not c or c == 'ﷺ':
+        return False
+    urdu = [ch for ch in c if ch in URDU]
+    # Indo-Pak Quran print writes ھ (as in فِيْھَا); with full harakat such a word is still Arabic
+    if urdu and not (set(urdu) <= {'ھ'} and nmarks(c) >= 2):
         return False
     if re.fullmatch('[ۖ-ۭـ]+', c):
         return True
