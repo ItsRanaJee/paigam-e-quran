@@ -535,6 +535,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if not text.strip():
                     return self.send_json({'error': 'اس فائل میں کوئی متن نہیں ملا۔ (No text found)'}, 400)
                 return self.send_json({'text': text, 'warning': warn})
+            if u.path == '/api/grammar':
+                return self.send_json({'issues': ai.grammar_issues(b.get('text', ''))})
             if u.path == '/api/asis':
                 a = as_is(b.get('text', ''), b.get('date'))
                 return self.send_json({'article': a, 'verses': ai.verse_report(a)})

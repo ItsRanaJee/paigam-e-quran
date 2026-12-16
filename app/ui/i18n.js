@@ -4,6 +4,7 @@
 const UI_LANG = (() => { try { return localStorage.getItem('pq-ui') || 'ur'; } catch (e) { return 'ur'; } })();
 
 const EN = {
+  '🖍️ غلطیاں نشان زد کریں': '🖍️ Highlight mistakes', '✓ کوئی غلطی نظر نہیں آئی۔': '✓ No mistakes found.',
   'سورہ اور آیت': 'Surah and ayah', 'سورہ —': 'Surah —', 'آیت': 'Ayah',
   'یہ مضمون پہلے سے موجود ہے، دوبارہ نہیں ڈالا گیا۔': 'This article is already there; it was not added again.',
   '✗ یہ مضمون پہلے سے موجود ہے، دوبارہ شائع نہیں کیا': '✗ This article is already there; not published again',

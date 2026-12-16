@@ -40,7 +40,11 @@
   <div class="asis">
     <b>مضمون پہلے سے مکمل لکھا ہوا ہے؟</b>
     <p class="help" style="margin:4px 0 10px">Word یا کسی اور جگہ سے پورا مضمون اوپر چسپاں کریں اور یہ بٹن دبائیں۔ Claude اس میں کوئی تبدیلی نہیں کرے گا: ایک ایک لفظ ویسا ہی انٹرنیٹ پر شائع ہو گا جیسا آپ نے لکھا۔</p>
-    <div class="row"><button class="btn wa" id="asisPub">📤 بغیر تبدیلی کے شائع کریں</button><button class="btn" id="asisCheck">👁️ پہلے دیکھ لوں</button></div>
+    <div class="row"><button class="btn wa" id="asisPub">📤 بغیر تبدیلی کے شائع کریں</button><button class="btn" id="asisCheck">👁️ پہلے دیکھ لوں</button><button class="btn" id="gramBtn">🖍️ غلطیاں نشان زد کریں</button></div>
+    <div id="gramBox" hidden style="margin-top:14px">
+      <p class="help" id="gramMsg"></p>
+      <div class="gram" id="gramText" dir="rtl"></div>
+    </div>
   </div>
 </section>
 <div class="card" id="asisBox" hidden>
@@ -253,6 +257,29 @@ $('#asisPub').onclick = async () => {
   } catch (x) { $('#asisTitle').textContent = '✗ شائع نہیں ہو سکا'; log(x.message); }
 };
 $('#asisShare').onclick = () => shareToday(art.id);
+
+// ---------- highlight possible mistakes (the text itself is never changed) ----------
+$('#gramBtn').onclick = async () => {
+  const text = $('#transcript').value;
+  if (text.trim().length < 20) return toast('پہلے مضمون اوپر والے خانے میں چسپاں کریں۔', 1);
+  const box = $('#gramBox'), msg = $('#gramMsg'), out = $('#gramText'), b = $('#gramBtn');
+  box.hidden = false; out.innerHTML = ''; out.style.opacity = 1; b.disabled = true;
+  msg.innerHTML = '<span class="busy"></span> Claude پڑھ رہا ہے، ایک دو منٹ لگ سکتے ہیں… (متن میں کوئی تبدیلی نہیں ہو گی)';
+  try {
+    const { issues } = await api('/api/grammar', { text });
+    let html = '', at = 0;
+    issues.forEach((it, i) => {
+      html += esc(text.slice(at, it.start)) + `<mark title="${esc(it.why)}">${esc(text.slice(it.start, it.end))}<sup>${i + 1}</sup></mark>`;
+      at = it.end;
+    });
+    out.innerHTML = html + esc(text.slice(at));
+    msg.innerHTML = issues.length
+      ? `<b>${issues.length}</b> جگہیں نشان زد کی گئی ہیں (پیلی، سرخ لکیر کے ساتھ)۔ اوپر والے خانے میں خود درست کریں، پھر یہ بٹن دوبارہ دبائیں۔<ol class="gramList">${issues.map(it => `<li>«${esc(text.slice(it.start, it.end).slice(0, 60))}» — ${esc(it.why)}</li>`).join('')}</ol>`
+      : '✓ کوئی غلطی نظر نہیں آئی۔';
+  } catch (x) { msg.textContent = '✗ ' + x.message; }
+  b.disabled = false;
+};
+$('#transcript').addEventListener('input', () => { $('#gramText').style.opacity = .45; });  // highlights are now out of date
 api('/api/settings').then(s => { $('#modelLine').textContent = 'Claude: ' + s.model_name; }).catch(() => { });
 
 // ---------- form ----------

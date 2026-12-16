@@ -186,3 +186,50 @@ def translate(a):
     return {'title': (j.get('title') or '').strip(), 'hadith': (j.get('hadith') or '').strip(),
             'paragraphs': out, 'status': 'review', 'translated_by': 'claude',
             'urdu_hash': store.urdu_hash(a), '_notes': notes, '_missing': bool(missing)}
+
+
+# --- proofreading: only point at problems, never change the text -----------------------------
+GRAMMAR_SYSTEM = """You are a careful Urdu proofreader for a religious writer's articles. You never rewrite anything.
+You only point at places a reader would stumble on. Reply with JSON only."""
+
+GRAMMAR_PROMPT = """Read this Urdu article (it may contain Arabic Quran verses, hadith and a few English words).
+Point out the places that are wrong or unclear in the Urdu:
+- an incomplete sentence (it stops before its meaning or verb is complete)
+- a grammar mistake (wrong gender or number agreement, wrong verb form, wrong postposition such as کا/کی/کے, نے/کو)
+- a word that is misspelled or a typing mistake, a missing or doubled word
+- a sentence whose order makes it hard to understand
+
+Rules:
+- Never flag Arabic text (Quran verses, hadith, duas) or the English words.
+- Do not flag style or word choice that is correct; only real problems. If the text is fine, return no issues.
+- "text" must be copied EXACTLY, letter for letter, from the article: the shortest piece that shows the problem
+  (a few words, or the whole sentence when the sentence is incomplete). Do not correct it.
+- "why" is a short explanation in simple Urdu (under 15 words), optionally ending with a suggestion like (شاید: ...).
+
+Return: {{"issues": [{{"text": "...", "why": "..."}}]}}
+
+Article:
+<<<
+{text}
+>>>"""
+
+
+def grammar_issues(text):
+    """[(start, end, why)] for problems Claude found; spans are checked against the text, which is never changed."""
+    text = text or ''
+    if not text.strip():
+        return []
+    j = claude.ask_json(GRAMMAR_PROMPT.format(text=text), system=GRAMMAR_SYSTEM)
+    out, taken = [], []
+    for it in (j.get('issues') or []):
+        frag, why = (it.get('text') or '').strip(), (it.get('why') or '').strip()
+        if len(frag) < 2:
+            continue
+        pos = text.find(frag)
+        while pos >= 0 and any(pos < e and pos + len(frag) > s for s, e, _ in taken):
+            pos = text.find(frag, pos + 1)
+        if pos < 0:
+            continue  # Claude did not copy it exactly: skip rather than guess
+        taken.append((pos, pos + len(frag), why))
+    out = sorted(taken)
+    return [{'start': s, 'end': e, 'why': w} for s, e, w in out]
